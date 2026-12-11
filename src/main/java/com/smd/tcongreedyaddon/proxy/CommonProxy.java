@@ -6,6 +6,9 @@ import slimeknights.tconstruct.library.tools.ToolCore;
 
 public class CommonProxy {
 
+    public void registerMaterialRenderers() {
+    }
+
     public void registerToolModel(ToolCore tc) {
     }
 

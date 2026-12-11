@@ -64,6 +64,8 @@ public class TConGreedyAddon {
     @EventHandler
     public void preInit(FMLPreInitializationEvent event) {
 
+        proxy.registerMaterialRenderers();
+
         config = new Configuration(event.getSuggestedConfigurationFile());
 
         modulemanager = new ModuleManager(config);
