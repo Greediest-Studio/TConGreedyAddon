@@ -45,8 +45,8 @@ modifier.autobow.name=AutomaticShooting
 modifier.autobow.desc=TheSoulOfTheShooter
 modifier.overcharge.name=SuperCharged
 modifier.overcharge.desc=TheLurkingBowPiece
-modifier.tcongreedyaddon.mistveil_armor.name=Mistveil
-modifier.tcongreedyaddon.mistveil_armor.desc=§oShapes stir beyond the haze.§r\nWhile wearing armour with this trait, invisible entities appear translucent.
+modifier.mistveil_armor.name=Mistveil
+modifier.mistveil_armor.desc=§oShapes stir beyond the haze.§r\nWhile wearing armour with this trait, invisible entities appear translucent.
 
 stat.tcongreedyaddon.explosive.radius.name=Explosion Radius
 stat.explosivecore.name=Explosion Catalyzer

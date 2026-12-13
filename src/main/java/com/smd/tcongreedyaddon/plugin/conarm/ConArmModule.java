@@ -14,7 +14,7 @@ public class ConArmModule implements IModule {
     }
 
     @Override
-    public void init() {
+    public void preInit() {
         mistveil = new TraitMistveil();
         ArmoryRegistry.registerModifier(mistveil);
     }
