@@ -65,6 +65,19 @@ modifier.autobow.desc=射手的灵魂
 modifier.overcharge.name=超蓄力
 modifier.overcharge.desc=潜伏攻击这一块
 modifier.mistveil_armor.name=雾朦
+modifier.thermal_coating.name=热力覆层
+modifier.thermal_coating.desc=§o能量爆发§r\n命中时释放向外扩张的电弧，对触及的生物造成20%的攻击伤害，并使其麻痹5秒。
+modifier.construct_technological_reassembly.name=工匠重组
+modifier.construct_technological_reassembly.desc=§o匠魂无限。\n§b工匠:技艺革新-联动词条\n§r你将在一个特定的词条库中抽取十个词条，将抽出的十项词条分为五组，每次攻击结束后切换到下一组。
+key.categories.tcongreedyaddon=贪婪匠魂
+key.tcongreedyaddon.reassembly=工匠重组
+gui.tcongreedyaddon.reassembly.title=工匠重组
+gui.tcongreedyaddon.reassembly.refresh=刷新
+gui.tcongreedyaddon.reassembly.undo=撤销
+gui.tcongreedyaddon.reassembly.confirm=确认分组
+gui.tcongreedyaddon.reassembly.loading=正在抽取词条……
+gui.tcongreedyaddon.reassembly.empty=词条池需要至少十个可用词条。
+gui.tcongreedyaddon.reassembly.saved=已保存词条分组。
 modifier.mistveil_armor.desc=§o雾中影动。§r\n穿戴带有该词条的护甲时，隐形实体将以半透明形态显现。
 
 

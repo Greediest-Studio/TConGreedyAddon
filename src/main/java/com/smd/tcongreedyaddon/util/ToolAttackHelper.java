@@ -1,5 +1,7 @@
 package com.smd.tcongreedyaddon.util;
 
+import com.smd.tcongreedyaddon.traits.something.ReassemblyGroups;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -199,6 +201,18 @@ public final class ToolAttackHelper {
     public static boolean attackEntityRight(ItemStack stack, ToolCore tool,
                                                        EntityLivingBase attacker, Entity targetEntity,
                                                        float damageMultiplier, DamageSource damageSource) {
+        return attackEntityRight(stack, tool, attacker, targetEntity, damageMultiplier, damageSource, false, 0.0F, false);
+    }
+
+    public static boolean attackArc(ItemStack stack, ToolCore tool, EntityLivingBase attacker, Entity target,
+                                    DamageSource damageSource, float attackDamage, boolean critical) {
+        return attackEntityRight(stack, tool, attacker, target, 0.2F, damageSource, true, attackDamage, critical);
+    }
+
+    private static boolean attackEntityRight(ItemStack stack, ToolCore tool,
+                                             EntityLivingBase attacker, Entity targetEntity,
+                                             float damageMultiplier, DamageSource damageSource, boolean arc,
+                                             float arcDamage, boolean arcCritical) {
         if (targetEntity == null || !targetEntity.canBeAttackedWithItem() || targetEntity.hitByEntity(attacker) || !stack.hasTagCompound()) {
             return false;
         }
@@ -222,10 +236,12 @@ public final class ToolAttackHelper {
         }
 
         List<ITrait> traits = TinkerUtil.getTraitsOrdered(stack);
-        float baseDamage = (float) attacker.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue();
+        float baseDamage = arc ? arcDamage
+                : (float) attacker.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue();
         float baseKnockback = attacker.isSprinting() ? 1.0F : 0.0F;
-        boolean isCritical = attacker.fallDistance > 0.0F && !attacker.onGround && !attacker.isOnLadder()
-                && !attacker.isInWater() && !attacker.isPotionActive(MobEffects.BLINDNESS) && !attacker.isRiding();
+        boolean isCritical = arc ? arcCritical : attacker.fallDistance > 0.0F && !attacker.onGround
+                && !attacker.isOnLadder() && !attacker.isInWater() && !attacker.isPotionActive(MobEffects.BLINDNESS)
+                && !attacker.isRiding();
 
         for (ITrait trait : traits) {
             if (trait.isCriticalHit(stack, attacker, target)) {
@@ -305,6 +321,10 @@ public final class ToolAttackHelper {
                 trait.afterHit(stack, attacker, target, damageDealt, isCritical, true);
             }
 
+            if (arc) {
+                return true;
+            }
+
             if (player != null) {
                 stack.hitEntity(target, player);
                 if (!player.capabilities.isCreativeMode) {
@@ -317,6 +337,10 @@ public final class ToolAttackHelper {
             }
         }
 
+        if (arc) {
+            return hit;
+        }
+        ReassemblyGroups.advance(stack, attacker);
         return true;
     }
 }
