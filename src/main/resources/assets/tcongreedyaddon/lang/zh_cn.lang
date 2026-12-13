@@ -64,6 +64,8 @@ modifier.autobow.name=自动射击
 modifier.autobow.desc=射手的灵魂
 modifier.overcharge.name=超蓄力
 modifier.overcharge.desc=潜伏攻击这一块
+modifier.tcongreedyaddon.mistveil_armor.name=雾朦
+modifier.tcongreedyaddon.mistveil_armor.desc=§o雾中影动。§r\n穿戴带有该词条的护甲时，隐形实体将以半透明形态显现。
 
 
 modifier.dreadplague.name=恐惧疫染
