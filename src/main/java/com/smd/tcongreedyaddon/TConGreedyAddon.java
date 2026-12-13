@@ -1,6 +1,7 @@
 package com.smd.tcongreedyaddon;
 
 import com.smd.tcongreedyaddon.init.SoundsHandler;
+import com.smd.tcongreedyaddon.traits.conarm.TraitThermalDefense;
 import com.smd.tcongreedyaddon.client.AbyssalFluidModelRegistrar;
 import com.smd.tcongreedyaddon.plugin.ModuleManager;
 import com.smd.tcongreedyaddon.plugin.Modules;
@@ -10,6 +11,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.potion.Potion;
 import net.minecraft.util.SoundEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
@@ -98,6 +100,13 @@ public class TConGreedyAddon {
     @SubscribeEvent
     public static void registerSounds(RegistryEvent.Register<SoundEvent> event) {
         SoundsHandler.register(event.getRegistry());
+    }
+
+    @SubscribeEvent
+    public static void registerPotions(RegistryEvent.Register<Potion> event) {
+        if (Loader.isModLoaded("conarm")) {
+            event.getRegistry().register(TraitThermalDefense.ARMOR_BREAK);
+        }
     }
 
     @SubscribeEvent

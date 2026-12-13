@@ -76,7 +76,7 @@ public final class CombatTraitNetwork {
         if (request.ticket != 0 && (previous == null || request.ticket != previous.ticket)) {
             return;
         }
-        ItemStack tool = request.ticket == 0 ? ReassemblyGroups.heldTool(player) : previous.tool;
+        ItemStack tool = request.ticket == 0 ? ReassemblyGroups.heldItem(player) : previous.tool;
         if (tool.isEmpty() || !ReassemblyGroups.hasTrait(tool)
                 || (tool != player.getHeldItemMainhand() && tool != player.getHeldItemOffhand())) {
             return;
@@ -101,7 +101,7 @@ public final class CombatTraitNetwork {
             return;
         }
         Draw draw = new Draw(tool, ++nextTicket, ReassemblyGroups.draw(
-                CombatTraitsModule.getTraitPool(), tool, player.getRNG()), now);
+                CombatTraitsModule.getTraitPool(ReassemblyGroups.isReassemblyArmor(tool)), tool, player.getRNG()), now);
         DRAWS.put(id, draw);
         sendPool(draw, player);
     }

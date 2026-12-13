@@ -40,7 +40,7 @@ public final class CombatTraitClient {
     public void onKey(InputEvent.KeyInputEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
         if (reassemblyKey.isPressed() && mc.currentScreen == null && mc.player != null
-                && !ReassemblyGroups.heldTool(mc.player).isEmpty()) {
+                && !ReassemblyGroups.heldItem(mc.player).isEmpty()) {
             mc.displayGuiScreen(new ReassemblyScreen());
             CombatTraitNetwork.request(0, null);
         }

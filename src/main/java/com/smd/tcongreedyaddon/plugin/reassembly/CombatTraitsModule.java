@@ -11,6 +11,7 @@ import slimeknights.tconstruct.library.TinkerRegistry;
 
 public final class CombatTraitsModule implements IModule {
     private static String[] traitPool = new String[0];
+    private static String[] armorTraitPool = new String[0];
 
     @Override
     public String getModuleName() {
@@ -21,10 +22,12 @@ public final class CombatTraitsModule implements IModule {
     public void setupModuleConfig(ModuleConfig config) {
         traitPool = config.stringList("reassemblyTraitPool", new String[0],
                 "Trait IDs for Construct Technological Reassembly. At least ten distinct eligible IDs are required.");
+        armorTraitPool = config.stringList("armorReassemblyTraitPool", new String[0],
+                "Armor trait IDs for Construct Technological Reassembly. At least ten distinct eligible IDs are required.");
     }
 
-    public static String[] getTraitPool() {
-        return traitPool;
+    public static String[] getTraitPool(boolean armor) {
+        return armor ? armorTraitPool : traitPool;
     }
 
     @Override
@@ -32,10 +35,7 @@ public final class CombatTraitsModule implements IModule {
         CombatTraitNetwork.register();
         MinecraftForge.EVENT_BUS.register(new CombatTraitNetwork());
         TConGreedyAddon.proxy.registerCombatTraitClient();
-    }
 
-    @Override
-    public void init() {
         TraitThermalCoating thermalCoating = new TraitThermalCoating();
         TinkerRegistry.addTrait(thermalCoating);
         TinkerRegistry.addTrait(new TraitConstructTechnologicalReassembly());

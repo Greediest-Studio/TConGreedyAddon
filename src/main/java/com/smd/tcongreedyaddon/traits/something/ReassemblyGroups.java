@@ -1,5 +1,7 @@
 package com.smd.tcongreedyaddon.traits.something;
 
+import com.smd.tcongreedyaddon.plugin.conarm.ConArmModule;
+import com.smd.tcongreedyaddon.traits.conarm.TraitReassemblyArmor;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -29,12 +31,23 @@ public final class ReassemblyGroups {
     private ReassemblyGroups() {}
 
     public static boolean hasTrait(ItemStack stack) {
+        return hasToolTrait(stack) || isReassemblyArmor(stack);
+    }
+
+    private static boolean hasToolTrait(ItemStack stack) {
         return stack.getItem() instanceof ToolCore && stack.hasTagCompound()
                 && TinkerRegistry.getTrait(TraitConstructTechnologicalReassembly.ID) != null
                 && TinkerUtil.hasTrait(stack.getTagCompound(), TraitConstructTechnologicalReassembly.ID);
     }
 
-    public static ItemStack heldTool(EntityPlayer player) {
+    public static boolean isReassemblyArmor(ItemStack stack) {
+        return stack.hasTagCompound()
+                && TinkerRegistry.getTrait(TraitReassemblyArmor.ID) != null
+                && TinkerUtil.hasTrait(stack.getTagCompound(), TraitReassemblyArmor.ID)
+                && ConArmModule.isArmor(stack);
+    }
+
+    public static ItemStack heldItem(EntityPlayer player) {
         ItemStack main = player.getHeldItemMainhand();
         if (hasTrait(main)) {
             return main;
@@ -43,12 +56,13 @@ public final class ReassemblyGroups {
         return hasTrait(off) ? off : ItemStack.EMPTY;
     }
 
-    public static List<String> draw(String[] configured, ItemStack tool, Random random) {
+    public static List<String> draw(String[] configured, ItemStack stack, Random random) {
+        boolean armor = isReassemblyArmor(stack);
+        NBTTagList permanent = TagUtil.getTraitsTagList(stack.getTagCompound());
         Set<String> unique = new LinkedHashSet<>();
         for (String entry : configured) {
             String id = entry.trim();
-            if (id.length() <= 128 && !TraitConstructTechnologicalReassembly.ID.equals(id) && !id.endsWith("_armor")
-                    && TinkerRegistry.getTrait(id) != null && !TinkerUtil.hasTrait(tool.getTagCompound(), id)) {
+            if (id.length() <= 128 && eligibleTrait(id, permanent, armor) != null) {
                 unique.add(id);
             }
         }
@@ -92,14 +106,10 @@ public final class ReassemblyGroups {
             return Collections.emptyList();
         }
         int start = activeGroup(stack) * 2;
+        boolean armor = isReassemblyArmor(stack);
         List<ITrait> traits = new ArrayList<>(2);
         for (int i = start; i < start + 2; i++) {
-            String id = groups.getStringTagAt(i);
-            if (TraitConstructTechnologicalReassembly.ID.equals(id) || id.endsWith("_armor")
-                    || TinkerUtil.getIndexInList(permanent, id) >= 0) {
-                continue;
-            }
-            ITrait trait = TinkerRegistry.getTrait(id);
+            ITrait trait = eligibleTrait(groups.getStringTagAt(i), permanent, armor);
             if (trait != null && !traits.contains(trait)) {
                 traits.add(trait);
             }
@@ -107,14 +117,32 @@ public final class ReassemblyGroups {
         return traits;
     }
 
+    private static ITrait eligibleTrait(String id, NBTTagList permanent, boolean armor) {
+        if (TraitConstructTechnologicalReassembly.ID.equals(id) || TraitReassemblyArmor.ID.equals(id)
+                || TinkerUtil.getIndexInList(permanent, id) >= 0) {
+            return null;
+        }
+        ITrait trait = TinkerRegistry.getTrait(id);
+        if (armor) {
+            return ConArmModule.isArmorTrait(trait) ? trait : null;
+        }
+        return id.endsWith("_armor") ? null : trait;
+    }
+
     public static void advance(ItemStack stack, EntityLivingBase attacker) {
         if (!(attacker instanceof EntityPlayer) || attacker.world.isRemote || TraitThermalCoating.isArcHit()
-                || !hasTrait(stack)) {
+                || !hasToolTrait(stack)) {
             return;
         }
+        advanceGroup(stack);
+    }
+
+    public static boolean advanceGroup(ItemStack stack) {
         NBTTagCompound data = stack.getTagCompound().getCompoundTag(DATA);
         if (data.getTagList(GROUPS, TagUtil.TAG_TYPE_STRING).tagCount() == DRAW_SIZE) {
             data.setInteger(ACTIVE, (activeGroup(stack) + 1) % GROUP_COUNT);
+            return true;
         }
+        return false;
     }
 }

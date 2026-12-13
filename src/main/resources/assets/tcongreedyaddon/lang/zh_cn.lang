@@ -46,6 +46,7 @@ fluid.tcongreedyaddon.abyssalnite.name=熔融渊素
 fluid.tcongreedyaddon.liquified_coralium.name=熔融精炼珊瑚
 fluid.tcongreedyaddon.dreadium.name=熔融惧质
 
+effect.tcongreedyaddon.thermal_armor_break=热力破甲
 
 modifier.ciallo.name=Ciallo～(∠・ω< )⌒★
 modifier.ciallo.desc=你说的对但这就是Ciallo～(∠・ω< )⌒★
@@ -65,9 +66,13 @@ modifier.autobow.desc=射手的灵魂
 modifier.overcharge.name=超蓄力
 modifier.overcharge.desc=潜伏攻击这一块
 modifier.mistveil_armor.name=雾朦
+modifier.thermaldefense_armor.name=热力之护
+modifier.thermaldefense_armor.desc=§o热力的力量包裹你全身。§r\n穿戴时获得抗火。受击时获得20秒急迫、速度、抗性提升和力量，并有15%概率格挡。魔法与爆炸伤害减半。反击会削弱非玩家攻击者，使其护甲减半10秒。
 modifier.thermal_coating.name=热力覆层
 modifier.thermal_coating.desc=§o能量爆发§r\n命中时释放向外扩张的电弧，对触及的生物造成20%的攻击伤害，并使其麻痹5秒。
 modifier.construct_technological_reassembly.name=工匠重组
+modifier.construct_technological_reassembly_armor.name=工匠重组
+modifier.construct_technological_reassembly_armor.desc=§o匠魂无限。\n§b工匠:技艺革新-联动词条\n§r你将在一个特定的词条库中抽取十个词条，将抽出的十个护甲词条分为五组。穿戴时，每受到一次伤害便切换到下一组。
 modifier.construct_technological_reassembly.desc=§o匠魂无限。\n§b工匠:技艺革新-联动词条\n§r你将在一个特定的词条库中抽取十个词条，将抽出的十项词条分为五组，每次攻击结束后切换到下一组。
 key.categories.tcongreedyaddon=贪婪匠魂
 key.tcongreedyaddon.reassembly=工匠重组
