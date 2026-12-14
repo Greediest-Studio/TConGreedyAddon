@@ -4,7 +4,6 @@ import com.smd.tcongreedyaddon.init.TraitRegistry;
 import com.smd.tcongreedyaddon.item.something.ItemBowClicker;
 import com.smd.tcongreedyaddon.item.something.ItemCiallo;
 import com.smd.tcongreedyaddon.plugin.IModule;
-import com.smd.tcongreedyaddon.plugin.ModuleConfig;
 import com.smd.tcongreedyaddon.Tags;
 import com.smd.tcongreedyaddon.traits.modifiers.base.something.*;
 import com.smd.tcongreedyaddon.traits.something.*;
@@ -51,12 +50,6 @@ public class something implements IModule {
 
     public static String baiduAppId = "";
     public static String baiduAppKey = "";
-
-    @Override
-    public void setupModuleConfig(ModuleConfig config) {
-        baiduAppId = config.string("baiduAppId", "", "Baidu Translate APP ID");
-        baiduAppKey = config.string("baiduAppKey", "", "Baidu Translate APP Key");
-    }
 
     @Override
     public void init() {

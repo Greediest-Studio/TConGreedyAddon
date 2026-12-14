@@ -1,5 +1,6 @@
 package com.smd.tcongreedyaddon;
 
+import com.smd.tcongreedyaddon.config.AddonConfig;
 import com.smd.tcongreedyaddon.init.SoundsHandler;
 import com.smd.tcongreedyaddon.traits.conarm.TraitThermalDefense;
 import com.smd.tcongreedyaddon.client.AbyssalFluidModelRegistrar;
@@ -68,9 +69,10 @@ public class TConGreedyAddon {
 
         proxy.registerMaterialRenderers();
 
-        config = new Configuration(event.getSuggestedConfigurationFile());
+        AddonConfig files = new AddonConfig(event.getSuggestedConfigurationFile());
+        config = files.general();
 
-        modulemanager = new ModuleManager(config);
+        modulemanager = new ModuleManager(config, files.baidu());
 
         Modules.registerAll(modulemanager);
 

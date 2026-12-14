@@ -1,6 +1,8 @@
 package com.smd.tcongreedyaddon.plugin;
 
 import com.smd.tcongreedyaddon.TConGreedyAddon;
+import com.smd.tcongreedyaddon.config.AddonConfig;
+import com.smd.tcongreedyaddon.plugin.something.something;
 import net.minecraft.item.Item;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraftforge.client.event.ModelRegistryEvent;
@@ -19,9 +21,11 @@ public class ModuleManager {
     private final Map<String, IModule> modules = new LinkedHashMap<>();
     private final Set<String> activeModules = new LinkedHashSet<>();
     private final Configuration config;
+    private final Configuration baiduConfig;
 
-    public ModuleManager(Configuration config) {
+    public ModuleManager(Configuration config, Configuration baiduConfig) {
         this.config = config;
+        this.baiduConfig = baiduConfig;
     }
 
     public void registerModule(IModule module) {
@@ -31,6 +35,7 @@ public class ModuleManager {
     public void setupConfig() {
         config.addCustomCategoryComment("modules", "Enable/disable integration modules");
         config.load();
+        loadBaiduConfig();
 
         for (IModule module : modules.values()) {
             config.get("modules", module.getModuleName(), module.isEnabledByDefault(),
@@ -46,6 +51,7 @@ public class ModuleManager {
 
     public void reloadConfig() {
         config.load();
+        loadBaiduConfig();
         for (String name : activeModules) {
             IModule module = modules.get(name);
             if (module == null) {
@@ -166,6 +172,19 @@ public class ModuleManager {
 
     public Configuration getConfig() {
         return config;
+    }
+
+    public Configuration getBaiduConfig() {
+        return baiduConfig;
+    }
+
+    private void loadBaiduConfig() {
+        baiduConfig.load();
+        something.baiduAppId = AddonConfig.appId(baiduConfig);
+        something.baiduAppKey = AddonConfig.appKey(baiduConfig);
+        if (baiduConfig.hasChanged()) {
+            baiduConfig.save();
+        }
     }
 
     private static boolean isClientSide() {
