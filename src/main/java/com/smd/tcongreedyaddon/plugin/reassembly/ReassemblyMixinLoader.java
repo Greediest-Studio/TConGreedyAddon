@@ -3,17 +3,17 @@ package com.smd.tcongreedyaddon.plugin.reassembly;
 import net.minecraftforge.fml.common.Loader;
 import zone.rong.mixinbooter.ILateMixinLoader;
 
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 
 public final class ReassemblyMixinLoader implements ILateMixinLoader {
     @Override
     public List<String> getMixinConfigs() {
-        return Collections.singletonList("mixins.tcongreedyaddon.tconstruct.json");
+        return Arrays.asList("mixins.tcongreedyaddon.tconstruct.json", "mixins.tcongreedyaddon.conarm.json");
     }
 
     @Override
     public boolean shouldMixinConfigQueue(String config) {
-        return Loader.isModLoaded("tconstruct");
+        return Loader.isModLoaded("mixins.tcongreedyaddon.conarm.json".equals(config) ? "conarm" : "tconstruct");
     }
 }
