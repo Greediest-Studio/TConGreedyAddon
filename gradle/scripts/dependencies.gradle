@@ -38,6 +38,8 @@ dependencies {
     implementation rfg.deobf("curse.maven:Mantle-74924:2713386")
     implementation rfg.deobf("curse.maven:TinkersAntique-1242239:8089154")
     implementation rfg.deobf("curse.maven:AntiqueArmory-1394222:8172697")
+    implementation rfg.deobf("curse.maven:aether-255308:6316434")
+    compileOnly rfg.deobf("curse.maven:classic-bar-legacy-1153317:8227355")
     implementation rfg.deobf("curse.maven:AbyssalCraft-53686:6711543")
     implementation "curse.maven:crafttweaker-239197:6669824"
 

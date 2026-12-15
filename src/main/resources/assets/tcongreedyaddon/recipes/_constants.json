@@ -1,0 +1,23 @@
+[
+  {
+    "name": "MAGIC_REINFORCEMENT_CENTER",
+    "conditions": [
+      {
+        "type": "tconstruct:is_pulse_loaded",
+        "pulse_name": "TinkerSmeltery"
+      }
+    ],
+    "ingredient": { "type": "forge:ore_dict", "ore": "cast" }
+  },
+  {
+    "name": "MAGIC_REINFORCEMENT_CENTER",
+    "conditions": [
+      {
+        "type": "tconstruct:is_pulse_loaded",
+        "pulse_name": "TinkerSmeltery",
+        "invert": true
+      }
+    ],
+    "ingredient": { "type": "forge:ore_dict", "ore": "ingotGold" }
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "package": "com.smd.tcongreedyaddon.mixin.classicbar",
+  "required": true,
+  "minVersion": "0.8.5",
+  "compatibilityLevel": "JAVA_8",
+  "client": ["MixinClassicBarLayout"]
+}

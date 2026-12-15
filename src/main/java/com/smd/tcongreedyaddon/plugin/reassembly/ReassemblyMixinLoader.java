@@ -9,11 +9,19 @@ import java.util.List;
 public final class ReassemblyMixinLoader implements ILateMixinLoader {
     @Override
     public List<String> getMixinConfigs() {
-        return Arrays.asList("mixins.tcongreedyaddon.tconstruct.json", "mixins.tcongreedyaddon.conarm.json");
+        return Arrays.asList("mixins.tcongreedyaddon.tconstruct.json", "mixins.tcongreedyaddon.conarm.json",
+                "mixins.tcongreedyaddon.classicbar.json");
     }
 
     @Override
     public boolean shouldMixinConfigQueue(String config) {
-        return Loader.isModLoaded("mixins.tcongreedyaddon.conarm.json".equals(config) ? "conarm" : "tconstruct");
+        switch (config) {
+            case "mixins.tcongreedyaddon.classicbar.json":
+                return Loader.isModLoaded("classicbar");
+            case "mixins.tcongreedyaddon.conarm.json":
+                return Loader.isModLoaded("conarm");
+            default:
+                return Loader.isModLoaded("tconstruct");
+        }
     }
 }

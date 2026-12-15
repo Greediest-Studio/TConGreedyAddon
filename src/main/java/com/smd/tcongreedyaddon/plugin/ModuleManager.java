@@ -23,6 +23,7 @@ public class ModuleManager {
     private final Configuration config;
     private final Configuration baiduConfig;
     private boolean armorDamageCurveEnabled;
+    private int armorStationColumns = 4;
 
     public ModuleManager(Configuration config, Configuration baiduConfig) {
         this.config = config;
@@ -174,9 +175,17 @@ public class ModuleManager {
     }
 
     private void loadArmorConfig() {
+        if (modules.containsKey("conarm")) {
+            armorStationColumns = config.getInt("columnsArmorStation", "armor", 4, 1, Integer.MAX_VALUE,
+                    "Number of columns in the left-side item selector of the Armor Station and Armor Forge.");
+        }
         armorDamageCurveEnabled = config.get("armor", "enableDamageCurve", true,
                 "Enable the custom armor damage curve. Disabling the ConArm module also disables this curve.")
                 .getBoolean() && (!modules.containsKey("conarm") || config.get("modules", "conarm", true).getBoolean());
+    }
+
+    public int getArmorStationColumns() {
+        return armorStationColumns;
     }
 
     public boolean isArmorDamageCurveEnabled() {

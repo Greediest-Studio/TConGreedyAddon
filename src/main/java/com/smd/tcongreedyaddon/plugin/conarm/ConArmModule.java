@@ -21,9 +21,22 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import slimeknights.tconstruct.library.TinkerRegistry;
 import slimeknights.tconstruct.library.traits.ITrait;
 
+import java.util.Map;
+import java.util.function.BiFunction;
+
 public class ConArmModule implements IModule {
 
     public static TraitMistveil mistveil;
+    private static BiFunction<EntityPlayer, Map<String, Integer>, Map<String, Integer>> accessoryAbilities;
+
+    public static void registerAccessoryAbilities(
+            BiFunction<EntityPlayer, Map<String, Integer>, Map<String, Integer>> provider) {
+        accessoryAbilities = provider;
+    }
+
+    public static Map<String, Integer> getTickAbilities(EntityPlayer player, Map<String, Integer> armorAbilities) {
+        return accessoryAbilities == null ? armorAbilities : accessoryAbilities.apply(player, armorAbilities);
+    }
 
     @Override
     public String getModuleName() {

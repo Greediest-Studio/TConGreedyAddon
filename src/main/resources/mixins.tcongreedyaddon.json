@@ -8,7 +8,8 @@
   "mixins": [
     "vanilla.MixinEntityFishHook",
     "vanilla.MixinArmorDamageCurve",
-    "vanilla.MixinMonsterArmorDamageCurve"
+    "vanilla.MixinMonsterArmorDamageCurve",
+    "vanilla.MixinPlayerMagicArmor"
   ],
   "server": [],
   "client": [

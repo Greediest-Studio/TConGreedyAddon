@@ -1,0 +1,20 @@
+{
+  "type": "forge:ore_shaped",
+  "conditions": [
+    {
+      "type": "minecraft:item_exists",
+      "item": "tcongreedyaddon:resist_mat_magic"
+    }
+  ],
+  "pattern": [
+    "olo",
+    "lcl",
+    "olo"
+  ],
+  "key": {
+    "o": { "type": "forge:ore_dict", "ore": "obsidian" },
+    "l": { "type": "forge:ore_dict", "ore": "blockLapis" },
+    "c": { "item": "#MAGIC_REINFORCEMENT_CENTER" }
+  },
+  "result": { "item": "tcongreedyaddon:resist_mat_magic" }
+}

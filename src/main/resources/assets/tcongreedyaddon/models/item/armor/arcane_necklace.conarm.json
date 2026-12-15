@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "layer0": "tcongreedyaddon:items/arcane/necklace/core",
+    "layer1": "tcongreedyaddon:items/arcane/necklace/plate",
+    "layer2": "tcongreedyaddon:items/arcane/necklace/trim",
+    "broken0": "tcongreedyaddon:items/arcane/necklace/broken_core"
+  }
+}

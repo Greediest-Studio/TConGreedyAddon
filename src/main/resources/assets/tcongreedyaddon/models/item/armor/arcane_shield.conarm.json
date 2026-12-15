@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "layer0": "tcongreedyaddon:items/arcane/shield/core",
+    "layer1": "tcongreedyaddon:items/arcane/shield/plate",
+    "layer2": "tcongreedyaddon:items/arcane/shield/trim",
+    "broken0": "tcongreedyaddon:items/arcane/shield/broken_core"
+  }
+}

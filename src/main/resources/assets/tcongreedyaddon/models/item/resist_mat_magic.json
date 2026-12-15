@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "tcongreedyaddon:items/modifiers/resist_mat_magic"
+  }
+}

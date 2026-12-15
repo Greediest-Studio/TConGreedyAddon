@@ -41,7 +41,7 @@ import org.apache.logging.log4j.Logger;
 @Mod(name = Tags.MOD_NAME,
      modid = Tags.MOD_ID,
      version = Tags.VERSION,
-     dependencies = "after:tconstruct;after:conarm;after:witherstormmod",
+     dependencies = "after:tconstruct;after:conarm;after:aether_legacy;after:witherstormmod",
      guiFactory = "com.smd.tcongreedyaddon.gui.TConGuiFactory")
 public class TConGreedyAddon {
 

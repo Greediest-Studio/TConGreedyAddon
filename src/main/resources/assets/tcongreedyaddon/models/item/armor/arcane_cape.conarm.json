@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "layer0": "tcongreedyaddon:items/arcane/cape/core",
+    "layer1": "tcongreedyaddon:items/arcane/cape/plate",
+    "layer2": "tcongreedyaddon:items/arcane/cape/trim",
+    "broken0": "tcongreedyaddon:items/arcane/cape/broken_core"
+  }
+}

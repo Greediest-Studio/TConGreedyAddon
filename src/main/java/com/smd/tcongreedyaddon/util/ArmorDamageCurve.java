@@ -1,12 +1,21 @@
 package com.smd.tcongreedyaddon.util;
 
 import com.smd.tcongreedyaddon.TConGreedyAddon;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.DamageSource;
 
 public final class ArmorDamageCurve {
     private ArmorDamageCurve() {}
 
     public static boolean isEnabled() {
         return TConGreedyAddon.modulemanager != null && TConGreedyAddon.modulemanager.isArmorDamageCurveEnabled();
+    }
+
+    public static boolean isPlayerAttackingMonster(EntityLivingBase target, DamageSource source) {
+        return !(target instanceof EntityPlayer) && source.getTrueSource() instanceof EntityPlayer
+                && target.isCreatureType(EnumCreatureType.MONSTER, false);
     }
 
     public static float calculate(float damage, float armor, float toughness, double health) {

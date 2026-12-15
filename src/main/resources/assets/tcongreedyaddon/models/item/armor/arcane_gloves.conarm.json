@@ -1,0 +1,8 @@
+{
+  "textures": {
+    "layer0": "tcongreedyaddon:items/arcane/gloves/core",
+    "layer1": "tcongreedyaddon:items/arcane/gloves/plate",
+    "layer2": "tcongreedyaddon:items/arcane/gloves/trim",
+    "broken0": "tcongreedyaddon:items/arcane/gloves/broken_core"
+  }
+}
