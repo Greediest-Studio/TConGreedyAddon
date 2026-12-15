@@ -1,7 +1,9 @@
 package com.smd.tcongreedyaddon.plugin.conarm;
 
+import c4.conarm.common.armor.utils.ArmorHelper;
 import c4.conarm.lib.ArmoryRegistry;
 import c4.conarm.lib.armor.ArmorCore;
+import c4.conarm.lib.tinkering.TinkersArmor;
 import c4.conarm.lib.traits.IArmorTrait;
 import com.smd.tcongreedyaddon.plugin.IModule;
 import com.smd.tcongreedyaddon.traits.conarm.TraitMistveil;
@@ -11,6 +13,7 @@ import com.smd.tcongreedyaddon.traits.something.ReassemblyGroups;
 import com.smd.tcongreedyaddon.traits.something.TraitConstructTechnologicalReassembly;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.DamageSource;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -47,6 +50,14 @@ public class ConArmModule implements IModule {
 
     public static boolean isArmor(ItemStack stack) {
         return stack.getItem() instanceof ArmorCore;
+    }
+
+    public static boolean damageArmor(ItemStack stack, int amount, EntityPlayer player, DamageSource source) {
+        if (!(stack.getItem() instanceof TinkersArmor)) {
+            return false;
+        }
+        ArmorHelper.damageArmor(stack, source, amount, player);
+        return true;
     }
 
     public static boolean isArmorTrait(ITrait trait) {

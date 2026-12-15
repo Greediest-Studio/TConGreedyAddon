@@ -22,6 +22,7 @@ public class ModuleManager {
     private final Set<String> activeModules = new LinkedHashSet<>();
     private final Configuration config;
     private final Configuration baiduConfig;
+    private boolean armorDamageCurveEnabled;
 
     public ModuleManager(Configuration config, Configuration baiduConfig) {
         this.config = config;
@@ -41,6 +42,7 @@ public class ModuleManager {
             config.get("modules", module.getModuleName(), module.isEnabledByDefault(),
                     "Enable " + module.getModuleName() + " integration");
         }
+        loadArmorConfig();
         for (IModule module : modules.values()) {
             module.setupModuleConfig(new ModuleConfig(module.getModuleName(), config));
         }
@@ -52,6 +54,7 @@ public class ModuleManager {
     public void reloadConfig() {
         config.load();
         loadBaiduConfig();
+        loadArmorConfig();
         for (String name : activeModules) {
             IModule module = modules.get(name);
             if (module == null) {
@@ -168,6 +171,16 @@ public class ModuleManager {
 
     public boolean isModuleActive(String name) {
         return activeModules.contains(name);
+    }
+
+    private void loadArmorConfig() {
+        armorDamageCurveEnabled = config.get("armor", "enableDamageCurve", true,
+                "Enable the custom armor damage curve. Disabling the ConArm module also disables this curve.")
+                .getBoolean() && (!modules.containsKey("conarm") || config.get("modules", "conarm", true).getBoolean());
+    }
+
+    public boolean isArmorDamageCurveEnabled() {
+        return armorDamageCurveEnabled && (!modules.containsKey("conarm") || isModuleActive("conarm"));
     }
 
     public Configuration getConfig() {

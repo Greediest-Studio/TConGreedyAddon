@@ -1,7 +1,13 @@
 package com.smd.tcongreedyaddon.util;
 
+import com.smd.tcongreedyaddon.TConGreedyAddon;
+
 public final class ArmorDamageCurve {
     private ArmorDamageCurve() {}
+
+    public static boolean isEnabled() {
+        return TConGreedyAddon.modulemanager != null && TConGreedyAddon.modulemanager.isArmorDamageCurveEnabled();
+    }
 
     public static float calculate(float damage, float armor, float toughness, double health) {
         if (damage <= 0) {
