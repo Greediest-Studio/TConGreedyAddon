@@ -39,6 +39,17 @@ public final class ArmorDamageCurve {
         return result;
     }
 
+    public static float calculateForMonster(float damage, float armor, float toughness, double health) {
+        float compressed = calculate(damage, armor, toughness, health);
+        if (armor <= 0 || health <= 0) {
+            return compressed;
+        }
+
+        // Only the part above four health pools can pass through the compression limit.
+        double overflow = Math.max(0, damage - 4.0 * health) * 0.01;
+        return (float) Math.min(damage < 0 ? 0 : damage, compressed + overflow);
+    }
+
     private static double clamp(double value, double min, double max) {
         return Math.min(Math.max(value, min), max);
     }
