@@ -6,8 +6,15 @@ import com.smd.tcongreedyaddon.plugin.ModuleConfig;
 import com.smd.tcongreedyaddon.tools.oldweapons.*;
 import com.smd.tcongreedyaddon.traits.modifiers.base.ModTest;
 import net.minecraft.item.Item;
+import com.smd.tcongreedyaddon.Tags;
+import com.smd.tcongreedyaddon.tools.trident.*;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.registry.EntityEntry;
+import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import slimeknights.tconstruct.library.TinkerRegistryClient;
 import slimeknights.tconstruct.library.client.ToolBuildGuiInfo;
@@ -36,6 +43,7 @@ public class oldweapons implements IModule {
     public static WeaponGreatblade greatblade;
     public static AllInOneTool allinonetool;
     public static ModTest test;
+    private TinkerTrident trident;
 
     @Override
     public void setupModuleConfig(ModuleConfig config) {
@@ -50,6 +58,9 @@ public class oldweapons implements IModule {
     public void initItems(RegistryEvent.Register<Item> event) {
 
         greatbladeCore = TotalTinkersRegister.registerToolPart(event, "greatbladeCore", Material.VALUE_Ingot * 24);
+        ToolPart tip = TotalTinkersRegister.registerToolPart(event, "trident_tip", Material.VALUE_Ingot * 3);
+        trident = new TinkerTrident(tip, greatbladeCore);
+        TotalTinkersRegister.initForgeTool(trident, event);
 
         if (enableBattleAxe) {
             battleaxe = new WeaponBattleAxe();
@@ -79,6 +90,8 @@ public class oldweapons implements IModule {
 
     @Override
     public void init() {
+        TridentModifier.registerAll();
+        MinecraftForge.EVENT_BUS.register(TridentRiptide.class);
 
         test = new ModTest();
         TraitRegistry.register(test);
@@ -90,7 +103,31 @@ public class oldweapons implements IModule {
     }
 
     @Override
+    public void initEntities(RegistryEvent.Register<EntityEntry> event) {
+        ResourceLocation id = new ResourceLocation(Tags.MOD_ID, "thrown_trident");
+        event.getRegistry().register(EntityEntryBuilder.create().entity(ThrownTrident.class)
+                .id(id, 0).name(id.toString()).tracker(128, 1, true).build());
+    }
+
+    @Override
+    public void preInitClient(FMLPreInitializationEvent event) {
+        TridentClient.register();
+    }
+
+    @Override
+    public void registerModels(ModelRegistryEvent event) {
+        TridentClient.registerItemModels(trident);
+    }
+
+    @Override
     public void postInitClient(FMLPostInitializationEvent event) {
+        ToolBuildGuiInfo tridentInfo = new ToolBuildGuiInfo(trident);
+        tridentInfo.addSlotPosition(32, 18);
+        tridentInfo.addSlotPosition(12, 30);
+        tridentInfo.addSlotPosition(52, 30);
+        tridentInfo.addSlotPosition(32, 42);
+        tridentInfo.addSlotPosition(32, 62);
+        TinkerRegistryClient.addToolBuilding(tridentInfo);
         if (enableGreatblade) {
             ToolBuildGuiInfo greatbladeInfo = new ToolBuildGuiInfo(greatblade);
             greatbladeInfo.addSlotPosition(33 - 10 - 14, 42 + 10 + 12); // handle

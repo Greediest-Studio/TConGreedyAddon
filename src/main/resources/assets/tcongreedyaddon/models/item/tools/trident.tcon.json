@@ -1,0 +1,24 @@
+{
+    "textures":  {
+                     "layer0":  "tcongreedyaddon:item/trident/tip",
+                     "layer1":  "tcongreedyaddon:item/trident/left_blade",
+                     "layer2":  "tcongreedyaddon:item/trident/right_blade",
+                     "layer3":  "tcongreedyaddon:item/trident/core",
+                     "layer4":  "tcongreedyaddon:item/trident/handle",
+                     "broken0":  "tcongreedyaddon:item/trident/broken_tip"
+                 },
+    "display":  {
+                    "ground":  {
+                                   "translation":  [
+                                                       0,
+                                                       2,
+                                                       0
+                                                   ],
+                                   "scale":  [
+                                                 0.65,
+                                                 0.65,
+                                                 0.65
+                                             ]
+                               }
+                }
+}
