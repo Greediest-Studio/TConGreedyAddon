@@ -3,7 +3,6 @@ package com.smd.tcongreedyaddon.plugin.aether;
 import c4.conarm.common.armor.utils.ArmorHelper;
 import c4.conarm.lib.armor.ArmorCore;
 import c4.conarm.lib.armor.ArmorNBT;
-import c4.conarm.lib.armor.ArmorPart;
 import c4.conarm.lib.materials.ArmorMaterialType;
 import com.gildedgames.the_aether.api.accessories.AccessoryType;
 import com.google.common.collect.ImmutableMultimap;
@@ -30,30 +29,93 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import slimeknights.tconstruct.library.Util;
 import slimeknights.tconstruct.library.materials.Material;
+import slimeknights.tconstruct.library.tinkering.PartMaterialType;
+import slimeknights.tconstruct.library.traits.ITrait;
 import slimeknights.tconstruct.library.utils.TagUtil;
 import slimeknights.tconstruct.library.utils.TinkerUtil;
 import slimeknights.tconstruct.library.utils.ToolHelper;
 import slimeknights.tconstruct.library.utils.TooltipBuilder;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public final class ArcaneArmor extends ArmorCore {
+    public static final String TRAIT_OTHER = "arcane_other";
+    public static final String TRAIT_CIRCLE = "arcane_circle";
+    public static final String TRAIT_CHAIN = "arcane_chain";
+
     static final float MATERIAL_SCALE = 0.8F;
+    private static final Field MATERIAL_TRAITS_FIELD = resolveMaterialTraitsField();
 
     final AccessoryType accessoryType;
     final int accessorySlot;
 
     ArcaneArmor(String name, EntityEquipmentSlot armorSlot, AccessoryType accessoryType, int accessorySlot,
-            ArmorPart core, ArmorPart circle, ArmorPart chain) {
-        super(armorSlot, name, ArmorMaterialType.core(core));
-        requiredComponents[1] = ArmorMaterialType.plating(circle);
-        requiredComponents[2] = ArmorMaterialType.trim(chain);
+            ArcaneArmorPart core, ArcaneArmorPart circle, ArcaneArmorPart chain) {
+        super(armorSlot, name, arcanePart(core, ArmorMaterialType.CORE));
+        requiredComponents[1] = arcanePart(circle, ArmorMaterialType.PLATES);
+        requiredComponents[2] = arcanePart(chain, ArmorMaterialType.TRIM);
         this.accessoryType = accessoryType;
         this.accessorySlot = accessorySlot;
         setRegistryName(Tags.MOD_ID, name);
         setTranslationKey(Tags.MOD_ID + "." + name);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(this, new BehaviorDefaultDispenseItem());
+    }
+
+    private static PartMaterialType arcanePart(ArcaneArmorPart part, String statType) {
+        return new PartMaterialType(part, statType) {
+            @Override
+            public Collection<ITrait> getApplicableTraitsForMaterial(Material material) {
+                return isValidMaterial(material)
+                        ? getExclusiveTraits(material, part.role.traitKey)
+                        : Collections.emptyList();
+            }
+        };
+    }
+
+    static List<ITrait> getExclusiveTraits(Material material, String traitKey) {
+        if (material == null || material == Material.UNKNOWN || traitKey == null) {
+            return Collections.emptyList();
+        }
+        Map<String, List<ITrait>> traitMap = getMaterialTraitMap(material);
+        if (traitMap == null || traitMap.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<ITrait> traits = traitMap.get(traitKey);
+        if (traits == null || traits.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<ITrait> result = new ArrayList<>(traits.size());
+        for (ITrait trait : traits) {
+            if (trait != null && !result.contains(trait)) {
+                result.add(trait);
+            }
+        }
+        return result;
+    }
+
+    private static Field resolveMaterialTraitsField() {
+        try {
+            Field field = Material.class.getDeclaredField("traits");
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to access Material#traits", e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, List<ITrait>> getMaterialTraitMap(Material material) {
+        try {
+            return (Map<String, List<ITrait>>) MATERIAL_TRAITS_FIELD.get(material);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Failed to read Material#traits", e);
+        }
     }
 
     @Override

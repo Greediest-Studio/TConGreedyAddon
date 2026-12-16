@@ -3,7 +3,6 @@ package com.smd.tcongreedyaddon.plugin.aether;
 import c4.conarm.lib.ArmoryRegistry;
 import c4.conarm.lib.ArmoryRegistryClient;
 import c4.conarm.lib.armor.ArmorModifications;
-import c4.conarm.lib.armor.ArmorPart;
 import c4.conarm.lib.client.ArmorBuildGuiInfo;
 import c4.conarm.lib.traits.IArmorAbility;
 import c4.conarm.lib.traits.IArmorTrait;
@@ -160,8 +159,8 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
         registry.register(magicReinforcement);
         RecipeMatchHolder.addItem(new ModMagicProtection(), magicReinforcement);
 
-        ArmorPart circle = registerPart(registry, "arcane_circle", 432, null, ArcaneArmorPart.Role.CIRCLE);
-        ArmorPart chain = registerPart(registry, "arcane_chain", 144, null, ArcaneArmorPart.Role.CHAIN);
+        ArcaneArmorPart circle = registerPart(registry, "arcane_circle", 432, null, ArcaneArmorPart.Role.CIRCLE);
+        ArcaneArmorPart chain = registerPart(registry, "arcane_chain", 144, null, ArcaneArmorPart.Role.CHAIN);
         accessories = new ArcaneArmor[] {
                 registerArmor(registry, "arcane_necklace", "arcane_pendant", 576,
                         EntityEquipmentSlot.HEAD, AccessoryType.PENDANT, 0, circle, chain),
@@ -181,9 +180,9 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
                 new ModelResourceLocation(magicReinforcement.getRegistryName(), "inventory"));
     }
 
-    private static ArmorPart registerPart(IForgeRegistry<Item> registry, String name, int cost,
+    private static ArcaneArmorPart registerPart(IForgeRegistry<Item> registry, String name, int cost,
             EntityEquipmentSlot slot, ArcaneArmorPart.Role role) {
-        ArmorPart part = new ArcaneArmorPart(cost, slot, role);
+        ArcaneArmorPart part = new ArcaneArmorPart(cost, slot, role);
         part.setRegistryName(Tags.MOD_ID, name);
         part.setTranslationKey(Tags.MOD_ID + "." + name);
         registry.register(part);
@@ -194,8 +193,9 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
     }
 
     private static ArcaneArmor registerArmor(IForgeRegistry<Item> registry, String name, String coreName, int coreCost,
-            EntityEquipmentSlot armorSlot, AccessoryType type, int accessorySlot, ArmorPart circle, ArmorPart chain) {
-        ArmorPart core = registerPart(registry, coreName, coreCost, armorSlot, ArcaneArmorPart.Role.BASE);
+            EntityEquipmentSlot armorSlot, AccessoryType type, int accessorySlot,
+            ArcaneArmorPart circle, ArcaneArmorPart chain) {
+        ArcaneArmorPart core = registerPart(registry, coreName, coreCost, armorSlot, ArcaneArmorPart.Role.BASE);
         ArcaneArmor item = new ArcaneArmor(name, armorSlot, type, accessorySlot, core, circle, chain);
         registry.register(item);
         ArmoryRegistry.registerArmorForging(item);
