@@ -23,6 +23,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
@@ -81,6 +82,18 @@ public final class ArcaneArmor extends ArmorCore {
 
     void wear(EntityPlayer player, ItemStack stack, DamageSource source, int incomingDamage) {
         super.damageArmor(player, stack, source, incomingDamage, armorType.getIndex());
+    }
+
+    @Override
+    protected int calculateRepairAmount(List<Material> materials, NonNullList<ItemStack> repairItems,
+            EntityEquipmentSlot slot) {
+        return super.calculateRepairAmount(materials, repairItems, armorType);
+    }
+
+    @Override
+    public int getMetadata(ItemStack stack) {
+        // Aether looks up non-damageable accessories by metadata, so unbreakable damaged pieces must report meta 0.
+        return stack.isItemStackDamageable() ? super.getMetadata(stack) : 0;
     }
 
     @Override

@@ -31,9 +31,11 @@ abstract class MixinArmorAbilityTick {
 
         // Some callbacks read their level from the capability during the tick.
         abilities.setAbilityMap(combined);
+        ConArmModule.setAbilityTickActive(true);
         try {
             original.call(event);
         } finally {
+            ConArmModule.setAbilityTickActive(false);
             abilities.setAbilityMap(armorAbilities);
         }
     }

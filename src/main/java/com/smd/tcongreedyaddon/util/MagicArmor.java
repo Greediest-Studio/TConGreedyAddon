@@ -40,8 +40,14 @@ public final class MagicArmor {
         playerEquipment = equipment;
     }
 
+    public static boolean isEnabled() {
+        return playerEquipment != null;
+    }
+
     public static boolean appliesTo(DamageSource source) {
-        return (source.isMagicDamage() || source.isFireDamage() || source.isExplosion())
+        return isEnabled()
+                && !source.isDamageAbsolute()
+                && (source.isMagicDamage() || source.isFireDamage() || source.isExplosion())
                 && source.getTrueSource() instanceof EntityLivingBase;
     }
 

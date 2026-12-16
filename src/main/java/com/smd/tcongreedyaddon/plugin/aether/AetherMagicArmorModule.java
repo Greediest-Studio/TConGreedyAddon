@@ -13,12 +13,15 @@ import com.gildedgames.the_aether.api.accessories.AccessoryType;
 import com.gildedgames.the_aether.api.accessories.AetherAccessory;
 import com.gildedgames.the_aether.api.player.IPlayerAether;
 import com.gildedgames.the_aether.api.player.util.IAccessoryInventory;
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import com.smd.tcongreedyaddon.TConGreedyAddon;
 import com.smd.tcongreedyaddon.Tags;
 import com.smd.tcongreedyaddon.plugin.IModule;
 import com.smd.tcongreedyaddon.plugin.conarm.ConArmModule;
 import com.smd.tcongreedyaddon.traits.something.ReassemblyGroups;
 import com.smd.tcongreedyaddon.util.MagicArmor;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttribute;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
@@ -55,13 +58,17 @@ import slimeknights.tconstruct.library.utils.TagUtil;
 import slimeknights.tconstruct.library.utils.ToolHelper;
 import slimeknights.tconstruct.tools.TinkerTools;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
-public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerEquipment {
+public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerEquipment,
+        ConArmModule.AccessoryAbilityProvider {
     private static final UUID EQUIPMENT_MODIFIER = UUID.fromString("df0c35c7-99e1-42ea-a02c-c5cf33075b77");
     private final Map<EntityPlayer, WornAccessory[]> wornAccessories = new WeakHashMap<>();
     private ArcaneArmor[] accessories = new ArcaneArmor[0];
@@ -76,10 +83,11 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
     public void preInit() {
         MinecraftForge.EVENT_BUS.register(this);
         MagicArmor.registerPlayerEquipment(this);
-        ConArmModule.registerAccessoryAbilities(this::getTickAbilities);
+        ConArmModule.registerAccessoryAbilities(this);
     }
 
-    private Map<String, Integer> getTickAbilities(EntityPlayer player, Map<String, Integer> armorAbilities) {
+    @Override
+    public Map<String, Integer> combineAbilities(EntityPlayer player, Map<String, Integer> armorAbilities) {
         IAccessoryInventory inventory = accessories(player);
         if (inventory == null || !player.isEntityAlive()) {
             return armorAbilities;
@@ -109,6 +117,37 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
             }
         }
         return combined;
+    }
+
+    @Override
+    public int getAbilityLevel(EntityPlayer player, String identifier) {
+        IAccessoryInventory inventory = accessories(player);
+        if (inventory == null || !player.isEntityAlive()) {
+            return 0;
+        }
+
+        int total = 0;
+        for (ArcaneArmor item : accessories) {
+            ItemStack stack = inventory.getStackInSlot(item.accessorySlot);
+            if (!isActive(stack, item)) {
+                continue;
+            }
+            NBTTagList modifiers = TagUtil.getModifiersTagList(stack);
+            for (int index = 0; index < modifiers.tagCount(); index++) {
+                NBTTagCompound tag = modifiers.getCompoundTagAt(index);
+                if (!identifier.equals(tag.getString("identifier"))) {
+                    continue;
+                }
+                IModifier modifier = TinkerRegistry.getModifier(identifier);
+                if (modifier instanceof IArmorAbility) {
+                    int level = ((IArmorAbility) modifier).getAbilityLevel(ModifierNBT.readTag(tag));
+                    if (level > 0) {
+                        total += level;
+                    }
+                }
+            }
+        }
+        return total;
     }
 
     @Override
@@ -193,9 +232,13 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
             for (ArcaneArmor item : accessories) {
                 ItemStack stack = inventory.getStackInSlot(item.accessorySlot);
                 if (isActive(stack, item)) {
-                    int before = stack.getItemDamage();
-                    item.tickAccessory(player, stack);
-                    changed |= before != stack.getItemDamage() || !isActive(stack, item);
+                    if (!player.world.isRemote) {
+                        ItemStack before = stack.copy();
+                        item.tickAccessory(player, stack);
+                        changed |= !ItemStack.areItemStacksEqual(before, stack) || !isActive(stack, item);
+                    } else {
+                        item.tickAccessory(player, stack);
+                    }
                 }
             }
             if (!player.world.isRemote && changed) {
@@ -228,19 +271,56 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
                 continue;
             }
             if (old != null && active && old.stack == stack) {
+                List<String> currentTraits = collectTraitIds(stack);
+                Multimap<String, AttributeModifier> currentAttributes = collectTraitAttributes(item, stack);
+                boolean traitsChanged = !old.traits.equals(currentTraits);
+                boolean attributesChanged = !sameModifiers(old.attributeModifiers, currentAttributes);
+                if (!traitsChanged && !attributesChanged) {
+                    continue;
+                }
+                previous[index] = new WornAccessory(stack, currentTraits, currentAttributes);
+                if (traitsChanged) {
+                    for (String id : old.traits) {
+                        if (!currentTraits.contains(id)) {
+                            ITrait trait = TinkerRegistry.getTrait(id);
+                            if (trait instanceof IArmorTrait) {
+                                ((IArmorTrait) trait).onArmorRemoved(old.equipped, player, item.armorSlot());
+                            }
+                        }
+                    }
+                    for (String id : currentTraits) {
+                        if (!old.traits.contains(id)) {
+                            ITrait trait = TinkerRegistry.getTrait(id);
+                            if (trait instanceof IArmorTrait) {
+                                ((IArmorTrait) trait).onArmorEquipped(stack, player, item.armorSlot());
+                            }
+                        }
+                    }
+                }
+                if (attributesChanged) {
+                    replaceAttributeModifiers(player, old.attributeModifiers, currentAttributes);
+                }
                 continue;
             }
             if (previous == null) {
                 previous = new WornAccessory[accessories.length];
                 wornAccessories.put(player, previous);
             }
-            previous[index] = active ? new WornAccessory(stack) : null;
+            List<String> currentTraits = active ? collectTraitIds(stack) : null;
+            Multimap<String, AttributeModifier> currentAttributes = active ? collectTraitAttributes(item, stack) : null;
+            previous[index] = active ? new WornAccessory(stack, currentTraits, currentAttributes) : null;
             if (old != null) {
                 ItemStack removed = ToolHelper.isBroken(old.stack) || old.stack.isEmpty() ? old.equipped : old.stack;
-                forEachArmorTrait(removed, trait -> trait.onArmorRemoved(removed, player, item.armorSlot()));
+                forEachArmorTrait(old.traits, trait -> trait.onArmorRemoved(removed, player, item.armorSlot()));
+                if (!old.attributeModifiers.isEmpty()) {
+                    player.getAttributeMap().removeAttributeModifiers(old.attributeModifiers);
+                }
             }
             if (active) {
-                forEachArmorTrait(stack, trait -> trait.onArmorEquipped(stack, player, item.armorSlot()));
+                forEachArmorTrait(currentTraits, trait -> trait.onArmorEquipped(stack, player, item.armorSlot()));
+                if (!currentAttributes.isEmpty()) {
+                    player.getAttributeMap().applyAttributeModifiers(currentAttributes);
+                }
             }
         }
         if (!anyActive) {
@@ -252,9 +332,12 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
     public void onPlayerHurt(LivingHurtEvent event) {
         EntityPlayer player = magicHitPlayer(event.getEntityLiving(), event.getSource(), event.getAmount());
         if (player != null) {
-            event.setAmount(applyDamageTraits(player, event.getAmount(), event,
+            float amount = applyDamageTraits(player, event.getAmount(), event,
                     (trait, stack, damage, current) -> "leveling_armor".equals(trait.getIdentifier())
-                            ? current : trait.onHurt(stack, player, event.getSource(), damage, current, event)));
+                            ? current : trait.onHurt(stack, player, event.getSource(), damage, current, event));
+            if (!event.isCanceled()) {
+                event.setAmount(amount);
+            }
         }
     }
 
@@ -262,9 +345,12 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
     public void onPlayerDamaged(LivingDamageEvent event) {
         EntityPlayer player = magicHitPlayer(event.getEntityLiving(), event.getSource(), event.getAmount());
         if (player != null) {
-            event.setAmount(applyDamageTraits(player, event.getAmount(), event,
+            float amount = applyDamageTraits(player, event.getAmount(), event,
                     (trait, stack, damage, current) -> trait.onDamaged(stack, player, event.getSource(),
-                            damage, current, event)));
+                            damage, current, event));
+            if (!event.isCanceled()) {
+                event.setAmount(amount);
+            }
         }
     }
 
@@ -284,6 +370,7 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
         }
         if (changed) {
             inventory.markDirty();
+            updateWornAccessories(player, inventory);
         }
     }
 
@@ -367,13 +454,83 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
         return new MagicArmor.DefenseChanges(armor, toughness);
     }
 
-    private static void forEachArmorTrait(ItemStack stack, Consumer<IArmorTrait> action) {
+    private static List<String> collectTraitIds(ItemStack stack) {
         NBTTagList tags = TagUtil.getTraitsTagList(stack);
+        List<String> ids = new ArrayList<>(tags.tagCount());
         for (int index = 0; index < tags.tagCount(); index++) {
-            ITrait trait = TinkerRegistry.getTrait(tags.getStringTagAt(index));
+            ids.add(tags.getStringTagAt(index));
+        }
+        return ids;
+    }
+
+    private static void forEachArmorTrait(List<String> traitIds, Consumer<IArmorTrait> action) {
+        for (String id : traitIds) {
+            ITrait trait = TinkerRegistry.getTrait(id);
             if (trait instanceof IArmorTrait) {
                 action.accept((IArmorTrait) trait);
             }
+        }
+    }
+
+    private static Multimap<String, AttributeModifier> collectTraitAttributes(ArcaneArmor item, ItemStack stack) {
+        Multimap<String, AttributeModifier> result = HashMultimap.create();
+        NBTTagList tags = TagUtil.getTraitsTagList(stack);
+        EntityEquipmentSlot stackSlot = EntityLiving.getSlotForItemStack(stack);
+        for (int index = 0; index < tags.tagCount(); index++) {
+            ITrait trait = TinkerRegistry.getTrait(tags.getStringTagAt(index));
+            if (!(trait instanceof IArmorTrait)) {
+                continue;
+            }
+            Multimap<String, AttributeModifier> raw = HashMultimap.create();
+            trait.getAttributeModifiers(stackSlot, stack, raw);
+            if (raw.isEmpty() && item.armorType != stackSlot) {
+                trait.getAttributeModifiers(item.armorType, stack, raw);
+            }
+            for (Map.Entry<String, AttributeModifier> entry : raw.entries()) {
+                AttributeModifier mod = entry.getValue();
+                UUID uniqueId = deriveAccessoryModifierId(item.accessorySlot, entry.getKey(), mod.getID());
+                result.put(entry.getKey(), new AttributeModifier(uniqueId, mod.getName(), mod.getAmount(),
+                        mod.getOperation()).setSaved(false));
+            }
+        }
+        return result;
+    }
+
+    private static UUID deriveAccessoryModifierId(int accessorySlot, String attributeName, UUID originalId) {
+        String key = Tags.MOD_ID + ":arcane_accessory:" + accessorySlot + ":" + attributeName + ":" + originalId;
+        return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static boolean sameModifiers(Multimap<String, AttributeModifier> first,
+            Multimap<String, AttributeModifier> second) {
+        if (first.size() != second.size()) {
+            return false;
+        }
+        for (Map.Entry<String, AttributeModifier> entry : first.entries()) {
+            AttributeModifier left = entry.getValue();
+            boolean matched = false;
+            for (AttributeModifier right : second.get(entry.getKey())) {
+                if (left.getID().equals(right.getID())
+                        && left.getOperation() == right.getOperation()
+                        && Double.compare(left.getAmount(), right.getAmount()) == 0) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void replaceAttributeModifiers(EntityPlayer player,
+            Multimap<String, AttributeModifier> previous, Multimap<String, AttributeModifier> current) {
+        if (!previous.isEmpty()) {
+            player.getAttributeMap().removeAttributeModifiers(previous);
+        }
+        if (!current.isEmpty()) {
+            player.getAttributeMap().applyAttributeModifiers(current);
         }
     }
 
@@ -384,10 +541,14 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
     private static final class WornAccessory {
         final ItemStack stack;
         final ItemStack equipped;
+        final List<String> traits;
+        final Multimap<String, AttributeModifier> attributeModifiers;
 
-        WornAccessory(ItemStack stack) {
+        WornAccessory(ItemStack stack, List<String> traits, Multimap<String, AttributeModifier> attributeModifiers) {
             this.stack = stack;
             this.equipped = stack.copy();
+            this.traits = traits;
+            this.attributeModifiers = attributeModifiers;
         }
     }
 
@@ -450,6 +611,9 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
 
     private static void updateModifier(EntityPlayer player, IAttribute attribute, double value) {
         IAttributeInstance instance = player.getEntityAttribute(attribute);
+        if (instance == null) {
+            return;
+        }
         AttributeModifier current = instance.getModifier(EQUIPMENT_MODIFIER);
         if (current != null) {
             if (current.getAmount() == value) {

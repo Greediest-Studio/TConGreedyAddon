@@ -22,20 +22,41 @@ import slimeknights.tconstruct.library.TinkerRegistry;
 import slimeknights.tconstruct.library.traits.ITrait;
 
 import java.util.Map;
-import java.util.function.BiFunction;
 
 public class ConArmModule implements IModule {
 
-    public static TraitMistveil mistveil;
-    private static BiFunction<EntityPlayer, Map<String, Integer>, Map<String, Integer>> accessoryAbilities;
+    public interface AccessoryAbilityProvider {
+        Map<String, Integer> combineAbilities(EntityPlayer player, Map<String, Integer> armorAbilities);
+        int getAbilityLevel(EntityPlayer player, String identifier);
+    }
 
-    public static void registerAccessoryAbilities(
-            BiFunction<EntityPlayer, Map<String, Integer>, Map<String, Integer>> provider) {
+    public static TraitMistveil mistveil;
+    private static final ThreadLocal<Boolean> ABILITY_TICK_ACTIVE = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static AccessoryAbilityProvider accessoryAbilities;
+
+    public static void registerAccessoryAbilities(AccessoryAbilityProvider provider) {
         accessoryAbilities = provider;
     }
 
     public static Map<String, Integer> getTickAbilities(EntityPlayer player, Map<String, Integer> armorAbilities) {
-        return accessoryAbilities == null ? armorAbilities : accessoryAbilities.apply(player, armorAbilities);
+        return accessoryAbilities == null ? armorAbilities
+                : accessoryAbilities.combineAbilities(player, armorAbilities);
+    }
+
+    public static int getAccessoryAbilityLevel(EntityPlayer player, String identifier) {
+        return accessoryAbilities == null ? 0 : accessoryAbilities.getAbilityLevel(player, identifier);
+    }
+
+    public static boolean isAbilityTickActive() {
+        return ABILITY_TICK_ACTIVE.get();
+    }
+
+    public static void setAbilityTickActive(boolean active) {
+        if (active) {
+            ABILITY_TICK_ACTIVE.set(Boolean.TRUE);
+        } else {
+            ABILITY_TICK_ACTIVE.remove();
+        }
     }
 
     @Override

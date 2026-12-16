@@ -18,7 +18,11 @@ abstract class MixinPlayerMagicArmor {
     private float tcongreedyaddon$applyMagicArmor(EntityLivingBase wearer, NonNullList<ItemStack> armor,
             DamageSource source, double damage, Operation<Float> original) {
         if (MagicArmor.appliesTo(source)) {
-            return MagicArmor.apply(wearer, source, (float) damage);
+            float reduced = MagicArmor.apply(wearer, source, (float) damage);
+            if (reduced > 0 && source.isUnblockable()) {
+                return original.call(wearer, armor, source, (double) reduced);
+            }
+            return reduced;
         }
         return original.call(wearer, armor, source, damage);
     }

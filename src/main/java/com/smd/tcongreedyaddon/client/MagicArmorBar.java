@@ -47,7 +47,7 @@ public final class MagicArmorBar implements IBarOverlay {
     private static void addAbove(List<IBarOverlay> bars, Map<String, Object> offsets, String counterpart,
             String fallback, MagicArmorBar overlay) {
         int index = indexOf(bars, counterpart);
-        Object offset = offsets.get(counterpart);
+        Object offset = offsets == null ? null : offsets.get(counterpart);
         if (offset != null) {
             offsets.putIfAbsent(overlay.name(), offset);
         }
@@ -102,8 +102,8 @@ public final class MagicArmorBar implements IBarOverlay {
             GlStateManager.color(1, 1, 1, 1);
             if (value < POINTS_PER_LAYER) {
                 int fill = ModUtils.getWidth(value, POINTS_PER_LAYER);
-                int frameX = toughness ? x + BAR_WIDTH - fill - 3 : x;
-                ModUtils.drawScaledBar(value, POINTS_PER_LAYER, frameX, y, !toughness);
+                int frameX = right ? x + BAR_WIDTH - fill - 3 : x;
+                ModUtils.drawScaledBar(value, POINTS_PER_LAYER, frameX, y, !right);
                 drawFill(frameX + 1, y, fill, color);
                 return;
             }
@@ -113,7 +113,7 @@ public final class MagicArmorBar implements IBarOverlay {
             if (value > POINTS_PER_LAYER) {
                 double extra = Math.min((value - POINTS_PER_LAYER) / POINTS_PER_LAYER, 1);
                 int fill = (int) Math.ceil(extra * (BAR_WIDTH - 2));
-                int start = toughness ? x + BAR_WIDTH - 1 - fill : x + 1;
+                int start = right ? x + BAR_WIDTH - 1 - fill : x + 1;
                 drawFill(start, y, fill, highlight);
             }
         } finally {
@@ -136,14 +136,14 @@ public final class MagicArmorBar implements IBarOverlay {
     public void renderText(EntityPlayer player, int width, int height) {
         String text = Integer.toString((int) Math.floor(value(player)));
         int spacing = ModConfig.general.displayIcons ? ICON_SIZE + 1 : 0;
-        int x = toughness ? xStart(width) + BAR_WIDTH + spacing + 1
+        int x = right ? xStart(width) + BAR_WIDTH + spacing + 1
                 : xStart(width) - ModUtils.getStringLength(text) - spacing - 4;
         ModUtils.drawStringOnHUD(text, x, height - getSidedOffset() - 1, highlight);
     }
 
     @Override
     public void renderIcon(EntityPlayer player, int width, int height) {
-        int x = xStart(width) + (toughness ? BAR_WIDTH + 1 : -ICON_SIZE - 1);
+        int x = xStart(width) + (right ? BAR_WIDTH + 1 : -ICON_SIZE - 1);
         int y = height - getSidedOffset();
         ModUtils.mc.getTextureManager().bindTexture(ICONS);
         GlStateManager.color(1, 1, 1, 1);
@@ -153,7 +153,7 @@ public final class MagicArmorBar implements IBarOverlay {
     }
 
     private int xStart(int width) {
-        return width / 2 + (toughness ? 10 : -91);
+        return width / 2 + (right ? 10 : -91);
     }
 
     private double value(EntityPlayer player) {
