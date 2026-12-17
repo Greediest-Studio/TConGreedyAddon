@@ -1,5 +1,6 @@
 package com.smd.tcongreedyaddon.mixin.tconstruct;
 
+import com.smd.tcongreedyaddon.integration.crafttweaker.ScriptTraitOptions;
 import com.smd.tcongreedyaddon.traits.something.ReassemblyGroups;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagList;
@@ -22,7 +23,10 @@ public abstract class MixinTagUtil {
         if (!temporary.isEmpty()) {
             NBTTagList traits = cir.getReturnValue().copy();
             for (ITrait trait : temporary) {
-                traits.appendTag(new NBTTagString(trait.getIdentifier()));
+                String id = trait.getIdentifier();
+                if (ScriptTraitOptions.findHigherTrait(stack.getTagCompound(), id) == null) {
+                    traits.appendTag(new NBTTagString(id));
+                }
             }
             cir.setReturnValue(traits);
         }

@@ -3,5 +3,6 @@
   "minVersion": "0.8.5",
   "compatibilityLevel": "JAVA_8",
   "package": "com.smd.tcongreedyaddon.mixin.tconstruct",
-  "mixins": ["MixinTagUtil", "MixinToolHelper", "MixinToolStationSelectionPacket"]
+  "mixins": ["MixinTagUtil", "MixinToolHelper", "MixinToolStationSelectionPacket",
+    "MixinToolMaterialTraits", "MixinRebuildTraitEffects", "MixinModifierTraitPriority"]
 }

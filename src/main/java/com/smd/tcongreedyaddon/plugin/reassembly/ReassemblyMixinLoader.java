@@ -10,12 +10,17 @@ public final class ReassemblyMixinLoader implements ILateMixinLoader {
     @Override
     public List<String> getMixinConfigs() {
         return Arrays.asList("mixins.tcongreedyaddon.tconstruct.json", "mixins.tcongreedyaddon.conarm.json",
-                "mixins.tcongreedyaddon.classicbar.json", "mixins.tcongreedyaddon.ffd.json");
+                "mixins.tcongreedyaddon.classicbar.json", "mixins.tcongreedyaddon.ffd.json",
+                "mixins.tcongreedyaddon.scripttraits.json", "mixins.tcongreedyaddon.tt2.json");
     }
 
     @Override
     public boolean shouldMixinConfigQueue(String config) {
         switch (config) {
+            case "mixins.tcongreedyaddon.scripttraits.json":
+                return Loader.isModLoaded("contenttweaker") && Loader.isModLoaded("tconstruct");
+            case "mixins.tcongreedyaddon.tt2.json":
+                return Loader.isModLoaded("tt2") && Loader.isModLoaded("contenttweaker");
             case "mixins.tcongreedyaddon.ffd.json":
                 return Loader.isModLoaded("farmers_future_delight") && Loader.isModLoaded("tconstruct");
             case "mixins.tcongreedyaddon.classicbar.json":

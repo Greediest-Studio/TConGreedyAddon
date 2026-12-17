@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "compatibilityLevel": "JAVA_8",
+  "package": "com.smd.tcongreedyaddon.mixin.scripttrait",
+  "mixins": ["MixinScriptTraitBuilder"]
+}
