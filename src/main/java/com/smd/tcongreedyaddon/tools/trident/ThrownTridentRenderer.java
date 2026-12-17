@@ -11,7 +11,6 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import slimeknights.tconstruct.library.TinkerRegistry;
-import slimeknights.tconstruct.library.utils.TagUtil;
 
 final class ThrownTridentRenderer extends Render<ThrownTrident> {
     static final ResourceLocation TEXTURE =
@@ -43,7 +42,7 @@ final class ThrownTridentRenderer extends Render<ThrownTrident> {
                     + MathHelper.wrapDegrees(entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
             GlStateManager.rotate(yaw - 90F, 0F, 1F, 0F);
             GlStateManager.rotate(pitch + 90F, 0F, 0F, 1F);
-            model.render(TagUtil.getBaseMaterialsTagList(entity.weapon()));
+            model.render(entity);
         } finally {
             GlStateManager.color(1F, 1F, 1F, 1F);
             GlStateManager.popMatrix();
@@ -79,11 +78,20 @@ final class ThrownTridentRenderer extends Render<ThrownTrident> {
 
         void render(NBTTagList materials) {
             for (int index = 0; index < parts.length; index++) {
-                int color = TinkerRegistry.getMaterial(materials.getStringTagAt(index)).materialTextColor;
-                GlStateManager.color((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F,
-                        (color & 255) / 255F, 1F);
-                parts[index].render(MODEL_SCALE);
+                renderPart(index, TinkerRegistry.getMaterial(materials.getStringTagAt(index)).materialTextColor);
             }
+        }
+
+        void render(ThrownTrident entity) {
+            for (int index = 0; index < parts.length; index++) {
+                renderPart(index, entity.getMaterialColor(index));
+            }
+        }
+
+        private void renderPart(int index, int color) {
+            GlStateManager.color((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F,
+                    (color & 255) / 255F, 1F);
+            parts[index].render(MODEL_SCALE);
         }
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
@@ -18,6 +19,7 @@ import net.minecraftforge.client.event.RenderSpecificHandEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -32,12 +34,37 @@ public final class TridentClient {
     private static final ModelResourceLocation FLAT = model("tools/trident.tcon");
     private static final ModelResourceLocation HELD = model("trident_in_hand");
     private static final ModelResourceLocation THROWING = model("trident_throwing");
+    private static EntityPlayer riptidePlayer;
+    private static World riptideWorld;
+    private static EnumHand riptideHand;
 
     private TridentClient() {}
 
     public static void register() {
         RenderingRegistry.registerEntityRenderingHandler(ThrownTrident.class, ThrownTridentRenderer::new);
         MinecraftForge.EVENT_BUS.register(TridentClient.class);
+    }
+
+    public static void receiveRiptide(int dimension, int entityId, EnumHand hand) {
+        Minecraft mc = Minecraft.getMinecraft();
+        mc.addScheduledTask(() -> {
+            if (mc.player == null || mc.world == null || mc.player.getEntityId() != entityId
+                    || mc.world.provider.getDimension() != dimension) {
+                return;
+            }
+            riptidePlayer = hand == null ? null : mc.player;
+            riptideWorld = hand == null ? null : mc.world;
+            riptideHand = hand;
+        });
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(WorldEvent.Unload event) {
+        if (event.getWorld() == riptideWorld) {
+            riptidePlayer = null;
+            riptideWorld = null;
+            riptideHand = null;
+        }
     }
 
     public static void registerItemModels(TinkerTrident item) {
@@ -119,7 +146,7 @@ public final class TridentClient {
         if (!(event.getItemStack().getItem() instanceof TinkerTrident) || mc.player == null) {
             return;
         }
-        boolean dashing = TridentRiptide.isDashing(mc.player, event.getHand());
+        boolean dashing = riptidePlayer == mc.player && riptideWorld == mc.world && riptideHand == event.getHand();
         if (!dashing && (Loader.isModLoaded("farmers_future_delight")
                 || !mc.player.isHandActive() || mc.player.getActiveHand() != event.getHand())) {
             return;
@@ -128,8 +155,6 @@ public final class TridentClient {
                 ? mc.player.getPrimaryHand() : mc.player.getPrimaryHand().opposite();
         boolean right = side == EnumHandSide.RIGHT;
         int direction = right ? 1 : -1;
-        float charge = Math.max(0, Math.min(1, (event.getItemStack().getMaxItemUseDuration()
-                - mc.player.getItemInUseCount() + event.getPartialTicks()) / 10F));
         GlStateManager.pushMatrix();
         try {
             GlStateManager.translate(direction * 0.15F, 0.18F - 0.6F * event.getEquipProgress(), -0.62F);
@@ -137,6 +162,8 @@ public final class TridentClient {
                 GlStateManager.rotate(direction * 65, 0, 1, 0);
                 GlStateManager.rotate(direction * -85, 0, 0, 1);
             } else {
+                float charge = Math.max(0, Math.min(1, (event.getItemStack().getMaxItemUseDuration()
+                        - mc.player.getItemInUseCount() + event.getPartialTicks()) / 10F));
                 GlStateManager.rotate(-55, 1, 0, 0);
                 GlStateManager.rotate(direction * 35, 0, 1, 0);
                 GlStateManager.translate(0, 0, charge * 0.2F);

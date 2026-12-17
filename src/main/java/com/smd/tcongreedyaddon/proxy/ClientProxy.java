@@ -4,7 +4,9 @@ import com.smd.tcongreedyaddon.Tags;
 import com.smd.tcongreedyaddon.client.CombatTraitClient;
 import com.smd.tcongreedyaddon.client.render.material.EdgeMulticolourMaterialRenderInfo;
 import com.smd.tcongreedyaddon.init.BookTransformerAppendModifiers;
+import com.smd.tcongreedyaddon.tools.trident.TridentClient;
 import net.minecraft.item.Item;
+import net.minecraft.util.EnumHand;
 import net.minecraftforge.common.MinecraftForge;
 import slimeknights.mantle.client.book.repository.BookRepository;
 import slimeknights.mantle.client.book.repository.FileRepository;
@@ -31,6 +33,11 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void receiveThermalArc(int dimension, double x, double y, double z) {
         CombatTraitClient.receiveArc(dimension, x, y, z);
+    }
+
+    @Override
+    public void receiveTridentRiptide(int dimension, int entityId, EnumHand hand) {
+        TridentClient.receiveRiptide(dimension, entityId, hand);
     }
 
     public static final BookRepository TCON_BOOK_REPO = new FileRepository("tconstruct:book");

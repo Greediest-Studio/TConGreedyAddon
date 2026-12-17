@@ -2,7 +2,6 @@ package com.smd.tcongreedyaddon.tools.trident;
 
 import com.smd.tcongreedyaddon.Tags;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.MoverType;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.SoundEvents;
@@ -16,7 +15,6 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -143,12 +141,7 @@ public final class TinkerTrident extends SwordCore {
             if (!world.isRemote) {
                 ToolHelper.damageTool(stack, 1, player);
                 play(world, player, "riptide_" + riptide);
-            }
-            TridentRiptide.start(player, hand, stack);
-            Vec3d push = player.getLookVec().scale(0.75D * (1 + riptide));
-            player.addVelocity(push.x, push.y, push.z);
-            if (player.onGround) {
-                player.move(MoverType.SELF, 0, 1.2D, 0);
+                TridentRiptide.start(player, hand, stack, riptide);
             }
             return;
         }

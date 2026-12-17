@@ -4,8 +4,10 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
@@ -17,9 +19,11 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import slimeknights.tconstruct.library.entity.EntityProjectileBase;
+import slimeknights.tconstruct.library.TinkerRegistry;
 import slimeknights.tconstruct.library.traits.IProjectileTrait;
 import slimeknights.tconstruct.library.traits.ITrait;
 import slimeknights.tconstruct.library.utils.TinkerUtil;
+import slimeknights.tconstruct.library.utils.TagUtil;
 
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +39,9 @@ public final class ThrownTrident extends EntityProjectileBase {
     private boolean impacted;
     private boolean recalled;
     private int orbitTicks;
+    private int loyalty;
+    private int channeling;
+    private final int[] materialColors = new int[TinkerTrident.HANDLE + 1];
 
     public ThrownTrident(World world) {
         super(world);
@@ -62,18 +69,27 @@ public final class ThrownTrident extends EntityProjectileBase {
         return dataManager.get(WEAPON);
     }
 
+    int getMaterialColor(int index) {
+        return materialColors[index];
+    }
+
     @Override
     public void notifyDataManagerChange(DataParameter<?> key) {
         super.notifyDataManagerChange(key);
         if (WEAPON.equals(key) && tinkerProjectile != null) {
-            loadProjectileTraits();
+            ItemStack stack = weapon();
+            tinkerProjectile.setItemStack(stack.getItem() instanceof TinkerTrident
+                    ? ((TinkerTrident) stack.getItem()).projectileStack(stack) : stack);
+            if (world.isRemote) {
+                NBTTagList materials = TagUtil.getBaseMaterialsTagList(stack);
+                for (int index = 0; index < materialColors.length; index++) {
+                    materialColors[index] = TinkerRegistry.getMaterial(materials.getStringTagAt(index)).materialTextColor;
+                }
+            } else {
+                loyalty = TridentModifier.power(stack, TridentModifier.LOYALTY);
+                channeling = TridentModifier.power(stack, TridentModifier.CHANNELING);
+            }
         }
-    }
-
-    private void loadProjectileTraits() {
-        ItemStack stack = weapon();
-        tinkerProjectile.setItemStack(stack.getItem() instanceof TinkerTrident
-                ? ((TinkerTrident) stack.getItem()).projectileStack(stack) : stack);
     }
 
     @Override
@@ -88,45 +104,49 @@ public final class ThrownTrident extends EntityProjectileBase {
                 setDead();
                 return;
             }
-            int loyalty = TridentModifier.power(weapon(), TridentModifier.LOYALTY);
-            Entity entity = owner == null ? null : ((WorldServer) world).getEntityFromUuid(owner);
-            shootingEntity = entity;
-            if (loyalty > 0 && entity instanceof EntityPlayer) {
-                EntityPlayer player = (EntityPlayer) entity;
-                if (!player.isEntityAlive() || player.isSpectator()) {
-                    if (pickupStatus == PickupStatus.ALLOWED) {
-                        entityDropItem(getArrowStack(), 0.1F);
-                    }
-                    setDead();
+            if (shootingEntity == null || shootingEntity.isDead || shootingEntity.world != world) {
+                shootingEntity = owner == null ? null : ((WorldServer) world).getEntityFromUuid(owner);
+            }
+            boolean recallDue = loyalty == 5 && flightTicks >= 40 && !recalled;
+            if (loyalty > 0 && (impacted || inGround || recallDue || dataManager.get(RETURNING))) {
+                EntityPlayer player = shootingEntity instanceof EntityPlayer ? (EntityPlayer) shootingEntity : null;
+                if (player == null || player.world != world || !player.isEntityAlive() || player.isSpectator()
+                        || (player instanceof EntityPlayerMP && ((EntityPlayerMP) player).hasDisconnected())) {
+                    dropOnInterruptedReturn();
                     return;
                 }
-                if (loyalty == 5 && flightTicks >= 40 && !recalled) {
-                    recalled = true;
+                if (recallDue) {
                     if (returnTo(player, true)) {
                         return;
                     }
-                    setPositionAndUpdate(player.posX + 1, player.posY + player.getEyeHeight(), player.posZ);
+                    recalled = true;
                     impacted = true;
+                    setPosition(player.posX + 1, player.posY + player.getEyeHeight(), player.posZ);
+                    velocityChanged = true;
                 }
-                if (impacted || inGround) {
-                    if (!dataManager.get(RETURNING)) {
-                        dataManager.set(RETURNING, true);
-                        playSound(TinkerTrident.sound("return"), 1, 1);
+                if (!dataManager.get(RETURNING)) {
+                    impacted = true;
+                    dataManager.set(RETURNING, true);
+                    velocityChanged = true;
+                    playSound(TinkerTrident.sound("return"), 1, 1);
+                }
+                Vec3d offset = player.getPositionEyes(1).subtract(getPositionVector());
+                double distanceSquared = offset.lengthSquared();
+                if (recalled || distanceSquared < 1) {
+                    if (!recallDue && returnTo(player, true)) {
+                        return;
                     }
-                    Vec3d offset = player.getPositionEyes(1).subtract(getPositionVector());
-                    if (recalled || offset.lengthSquared() < 1) {
-                        if (returnTo(player, false)) {
-                            return;
-                        }
-                        double angle = ++orbitTicks * 0.25D;
-                        motionX = offset.x + Math.cos(angle);
-                        motionY = offset.y - 0.25D;
-                        motionZ = offset.z + Math.sin(angle);
+                    double angle = ++orbitTicks * 0.25D;
+                    setReturnVelocity(offset.x + Math.cos(angle), offset.y - 0.25D, offset.z + Math.sin(angle));
+                } else {
+                    Vec3d acceleration = offset.normalize().scale(0.05D * loyalty);
+                    double x = motionX * 0.95D + acceleration.x;
+                    double y = motionY * 0.95D + acceleration.y;
+                    double z = motionZ * 0.95D + acceleration.z;
+                    if (x * x + y * y + z * z >= distanceSquared) {
+                        setReturnVelocity(offset.x, offset.y, offset.z);
                     } else {
-                        Vec3d acceleration = offset.normalize().scale(0.05D * loyalty);
-                        motionX = motionX * 0.95D + acceleration.x;
-                        motionY = motionY * 0.95D + acceleration.y;
-                        motionZ = motionZ * 0.95D + acceleration.z;
+                        setReturnVelocity(x, y, z);
                     }
                 }
             }
@@ -152,27 +172,43 @@ public final class ThrownTrident extends EntityProjectileBase {
         }
     }
 
+    @Override
+    public void setVelocity(double x, double y, double z) {
+        // Tinkers projectiles normally ignore velocity packets. Return steering is server-side.
+        if (dataManager.get(RETURNING)) {
+            setReturnVelocity(x, y, z);
+        }
+    }
+
+    private void setReturnVelocity(double x, double y, double z) {
+        motionX = x;
+        motionY = y;
+        motionZ = z;
+    }
+
+    private void dropOnInterruptedReturn() {
+        if (pickupStatus == PickupStatus.ALLOWED) {
+            entityDropItem(getArrowStack(), 0.1F);
+        }
+        setDead();
+    }
+
     private boolean returnTo(EntityPlayer player, boolean preferHand) {
-        if (pickupStatus == PickupStatus.CREATIVE_ONLY && player.capabilities.isCreativeMode) {
+        if (pickupStatus == PickupStatus.CREATIVE_ONLY) {
             setDead();
             return true;
         }
         if (pickupStatus != PickupStatus.ALLOWED) {
             return false;
         }
-        ItemStack stack = getArrowStack();
-        if (preferHand) {
-            if (player.inventory.getFirstEmptyStack() < 0) {
+        if (preferHand && player.getHeldItem(hand).isEmpty()) {
+            player.setHeldItem(hand, getArrowStack());
+        } else {
+            int slot = player.inventory.getFirstEmptyStack();
+            if (slot < 0) {
                 return false;
             }
-            if (player.getHeldItem(hand).isEmpty()) {
-                player.setHeldItem(hand, stack);
-                finishPickup(player);
-                return true;
-            }
-        }
-        if (!player.inventory.addItemStackToInventory(stack)) {
-            return false;
+            player.inventory.setInventorySlotContents(slot, getArrowStack());
         }
         finishPickup(player);
         return true;
@@ -252,8 +288,7 @@ public final class ThrownTrident extends EntityProjectileBase {
                 }
             }
             BlockPos pos = target == null ? hit.getBlockPos().offset(hit.sideHit) : target.getPosition();
-            int rods = TridentModifier.power(weapon(), TridentModifier.CHANNELING);
-            if (rods > 0 && world.isThundering() && world.canSeeSky(pos) && rand.nextInt(5) < rods) {
+            if (channeling > 0 && world.isThundering() && world.canSeeSky(pos) && rand.nextInt(5) < channeling) {
                 world.addWeatherEffect(new EntityLightningBolt(world, pos.getX() + 0.5D, pos.getY(),
                         pos.getZ() + 0.5D, false));
                 playSound(TinkerTrident.sound("thunder"), 5, 1);

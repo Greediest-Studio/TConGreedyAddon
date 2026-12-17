@@ -91,6 +91,7 @@ public class oldweapons implements IModule {
     @Override
     public void init() {
         TridentModifier.registerAll();
+        TridentRiptide.registerNetwork();
         MinecraftForge.EVENT_BUS.register(TridentRiptide.class);
 
         test = new ModTest();
