@@ -4,6 +4,6 @@
   "compatibilityLevel": "JAVA_8",
   "refmap": "mixins.tcongreedyaddon.refmap.json",
   "package": "com.smd.tcongreedyaddon.mixin.conarm",
-  "mixins": ["MixinArmorHelper", "MixinArmorAbilityTick", "MixinArmorMaterialTraits"],
+  "mixins": ["MixinArmorHelper", "MixinArmorAbilityTick", "MixinArmorMaterialTraits", "MixinRebuildArmorTraitEffects"],
   "client": ["MixinGuiArmorStation"]
 }

@@ -146,26 +146,55 @@ public final class ScriptTraitOptions {
         }
     }
 
-    public static void discardLowerModifier(IModifier modifier, NBTTagCompound root, NBTTagCompound tag) {
-        int paid = tag.getInteger(PAID_SLOTS);
+    private static int paidSlots(IModifier modifier, NBTTagCompound tag) {
         if (!tag.hasKey(PAID_SLOTS) && TABLE.containsKey(modifier) && !tag.getKeySet().isEmpty()) {
             // The script builders use the standard one-slot-per-level aspects.
-            paid = Math.max(1, ModifierNBT.readTag(tag).level);
+            return Math.max(1, ModifierNBT.readTag(tag).level);
         }
-        if (paid > 0) {
-            TagUtil.setBaseModifiersUsed(root, Math.max(0, TagUtil.getBaseModifiersUsed(root) - paid));
-        }
-        tag.getKeySet().clear();
+        return tag.getInteger(PAID_SLOTS);
     }
 
-    public static void finishRebuild(NBTTagCompound root) {
-        if (root.hasKey(SUPPRESSED)) {
-            NBTTagList base = TagUtil.getBaseModifiersTagList(root);
-            for (int i = base.tagCount() - 1; i >= 0; i--) {
-                if (isSuppressed(root, base.getStringTagAt(i))) {
-                    base.removeTag(i);
+    public static void prepareRebuild(NBTTagCompound root, List<PartMaterialType> components, boolean armor) {
+        if (LOWER.isEmpty()) {
+            return;
+        }
+        NBTTagList base = TagUtil.getBaseModifiersTagList(root);
+        if (base.tagCount() == 0) {
+            return;
+        }
+        Set<String> present = readIds(base);
+        Set<String> removed = readIds(root.getTagList(REMOVED, TagUtil.TAG_TYPE_STRING));
+        List<Material> materials = TinkerUtil.getMaterialsFromTagList(TagUtil.getBaseMaterialsTagList(root));
+        for (int i = 0; i < components.size(); i++) {
+            PartMaterialType component = components.get(i);
+            Material material = i < materials.size() ? materials.get(i) : Material.UNKNOWN;
+            if (!component.isValidMaterial(material)) {
+                material = Material.UNKNOWN;
+            }
+            for (ITrait trait : component.getApplicableTraitsForMaterial(material)) {
+                if (!removed.contains(trait.getIdentifier())) {
+                    present.add(trait.getIdentifier());
                 }
             }
+        }
+        Set<String> suppressed = collectLowerTraits(present);
+        NBTTagList modifiers = TagUtil.getModifiersTagList(root);
+        int refunded = 0;
+        for (int i = base.tagCount() - 1; i >= 0; i--) {
+            String id = base.getStringTagAt(i);
+            if (!suppressed.contains(id)) {
+                continue;
+            }
+            base.removeTag(i);
+            int index = TinkerUtil.getIndexInCompoundList(modifiers, id);
+            if (index >= 0) {
+                IModifier modifier = armor ? ArmoryRegistry.getArmorModifier(id) : TinkerRegistry.getModifier(id);
+                refunded += paidSlots(modifier, modifiers.getCompoundTagAt(index));
+                modifiers.removeTag(index);
+            }
+        }
+        if (refunded > 0) {
+            TagUtil.setBaseModifiersUsed(root, Math.max(0, TagUtil.getBaseModifiersUsed(root) - refunded));
         }
     }
 
