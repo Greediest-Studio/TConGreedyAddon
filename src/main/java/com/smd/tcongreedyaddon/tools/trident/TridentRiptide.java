@@ -45,6 +45,7 @@ public final class TridentRiptide {
     }
 
     static void start(EntityPlayer player, EnumHand hand, ItemStack stack, int level) {
+        Dash dash = new Dash(player, hand, stack);
         if (player.onGround) {
             double y = player.posY;
             player.move(MoverType.SELF, 0, 1.2D, 0);
@@ -54,7 +55,14 @@ public final class TridentRiptide {
         }
         Vec3d push = player.getLookVec().scale(0.75D * (1 + level));
         player.addVelocity(push.x, push.y, push.z);
-        ACTIVE.put(player, new Dash(player, hand, stack));
+        AxisAlignedBB lifted = player.getEntityBoundingBox();
+        if (!ToolHelper.isBroken(stack) && !dash.previous.equals(lifted)
+                && attackFirstTarget(player, dash, lifted, dash.previous.getCenter(), lifted.getCenter())) {
+            finishHit(player);
+            return;
+        }
+        dash.previous = lifted;
+        ACTIVE.put(player, dash);
         syncVelocity(player);
         syncState(player, hand);
     }
@@ -83,15 +91,21 @@ public final class TridentRiptide {
             return;
         }
         if (attackFirstTarget(player, dash, current, start, end)) {
-            player.setVelocity(-0.2D * player.motionX, -0.2D * player.motionY, -0.2D * player.motionZ);
-            syncVelocity(player);
-            stop(player);
+            finishHit(player);
             return;
         }
         dash.previous = current;
         if (--dash.ticks == 0 || player.collidedHorizontally) {
             stop(player);
         }
+    }
+
+    private static void finishHit(EntityPlayer player) {
+        player.motionX *= -0.2D;
+        player.motionY *= -0.2D;
+        player.motionZ *= -0.2D;
+        syncVelocity(player);
+        stop(player);
     }
 
     private static boolean attackFirstTarget(EntityPlayer player, Dash dash, AxisAlignedBB current, Vec3d start, Vec3d end) {
