@@ -18,7 +18,6 @@ import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumActionResult;
@@ -45,16 +44,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import static slimeknights.tconstruct.library.utils.Tags.TOOL_DATA_ORIG;
-
 public final class ArcaneArmor extends ArmorCore {
     public static final String TRAIT_OTHER = "arcane_other";
     public static final String TRAIT_CIRCLE = "arcane_circle";
     public static final String TRAIT_CHAIN = "arcane_chain";
 
     static final float MATERIAL_SCALE = 0.6F;
-    private static final float LEGACY_MATERIAL_SCALE = 0.8F;
-    private static final String MATERIAL_SCALE_TAG = "TConGreedyAddonArcaneMaterialScale";
     private static final Field MATERIAL_TRAITS_FIELD = resolveMaterialTraitsField();
 
     final AccessoryType accessoryType;
@@ -128,32 +123,15 @@ public final class ArcaneArmor extends ArmorCore {
         ArmorNBT stats = super.buildTagData(materials);
         stats.defense *= MATERIAL_SCALE;
         stats.toughness *= MATERIAL_SCALE;
-        NBTTagCompound tag = stats.get();
-        tag.setFloat(MATERIAL_SCALE_TAG, MATERIAL_SCALE);
-        return new ArmorNBT(tag);
+        return stats;
     }
 
     float magicArmor(ItemStack stack) {
-        float legacyAdjustment = legacyMaterialAdjustment(stack, "Defense");
-        if (legacyAdjustment == 0) {
-            return ArmorHelper.getArmor(stack, armorType.getIndex());
-        }
-        float defense = ArmorHelper.getDefense(stack) + legacyAdjustment;
-        float slotDefense = defense * ArmorHelper.defenseMultipliers[armorType.getIndex()];
-        return (int) (slotDefense * 100F + 0.5D) / 100F;
+        return ArmorHelper.getArmor(stack, armorType.getIndex());
     }
 
     float magicToughness(ItemStack stack) {
-        return ArmorHelper.getToughness(stack) + legacyMaterialAdjustment(stack, "Toughness");
-    }
-
-    private static float legacyMaterialAdjustment(ItemStack stack, String stat) {
-        NBTTagCompound original = TagUtil.getTagSafe(TagUtil.getTagSafe(stack), TOOL_DATA_ORIG);
-        if (original.hasKey(MATERIAL_SCALE_TAG)) {
-            return 0;
-        }
-        // Existing stacks store the 0.8 material contribution separately from their current stats.
-        return original.getFloat(stat) * (MATERIAL_SCALE / LEGACY_MATERIAL_SCALE - 1F);
+        return ArmorHelper.getToughness(stack);
     }
 
     int armorSlot() {
