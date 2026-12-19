@@ -4,6 +4,7 @@ import com.smd.tcongreedyaddon.Tags;
 import com.smd.tcongreedyaddon.client.CombatTraitClient;
 import com.smd.tcongreedyaddon.client.render.material.EdgeMulticolourMaterialRenderInfo;
 import com.smd.tcongreedyaddon.init.BookTransformerAppendModifiers;
+import com.smd.tcongreedyaddon.init.BookTransformerAppendTrident;
 import com.smd.tcongreedyaddon.tools.trident.TridentClient;
 import net.minecraft.item.Item;
 import net.minecraft.util.EnumHand;
@@ -56,6 +57,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void registerBookData() {
         TinkerBook.INSTANCE.addTransformer(new BookTransformerAppendModifiers());
+        TinkerBook.INSTANCE.addTransformer(new BookTransformerAppendTrident());
     }
 
     @Override
