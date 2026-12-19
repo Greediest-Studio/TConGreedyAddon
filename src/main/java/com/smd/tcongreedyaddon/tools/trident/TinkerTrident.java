@@ -1,6 +1,8 @@
 package com.smd.tcongreedyaddon.tools.trident;
 
 import com.smd.tcongreedyaddon.Tags;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
@@ -76,6 +78,23 @@ public final class TinkerTrident extends SwordCore {
 
     public float rangedDamage(ItemStack stack) {
         return ToolHelper.getActualAttack(stack) * (8F / 9F);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public String getLocalizedDescription() {
+        String key = getTranslationKey() + ".desc";
+        if (I18n.hasKey(key)) {
+            String description = I18n.format(key);
+            if (!description.isEmpty() && !key.equals(description)) {
+                return description;
+            }
+        }
+
+        String language = Minecraft.getMinecraft().getLanguageManager().getCurrentLanguage().getLanguageCode();
+        return "zh_cn".equals(language)
+                ? "可近战刺击，也可按住右键蓄力后松开投掷。投掷伤害为面板攻击力的 8/9。"
+                : "Stab in melee or hold right-click to charge and release to throw. Throws deal 8/9 of the listed attack damage.";
     }
 
     ItemStack projectileStack(ItemStack weapon) {
