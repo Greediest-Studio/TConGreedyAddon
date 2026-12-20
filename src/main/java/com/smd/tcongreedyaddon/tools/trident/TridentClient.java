@@ -16,6 +16,7 @@ import net.minecraft.util.EnumHandSide;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.RenderSpecificHandEvent;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.common.MinecraftForge;
@@ -89,6 +90,13 @@ public final class TridentClient {
 
     private static ModelResourceLocation model(String path) {
         return new ModelResourceLocation(Tags.MOD_ID + ":" + path, "inventory");
+    }
+
+    @SubscribeEvent
+    public static void registerTextures(TextureStitchEvent.Pre event) {
+        if (event.getMap() == Minecraft.getMinecraft().getTextureMapBlocks()) {
+            event.getMap().registerSprite(ThrownTridentRenderer.CHROMASTEEL_TEXTURE);
+        }
     }
 
     @SubscribeEvent

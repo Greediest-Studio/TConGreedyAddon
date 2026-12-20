@@ -42,6 +42,7 @@ public final class ThrownTrident extends EntityProjectileBase {
     private int loyalty;
     private int channeling;
     private final int[] materialColors = new int[TinkerTrident.HANDLE + 1];
+    private int chromasteelParts;
 
     public ThrownTrident(World world) {
         super(world);
@@ -73,6 +74,20 @@ public final class ThrownTrident extends EntityProjectileBase {
         return materialColors[index];
     }
 
+    int getChromasteelParts() {
+        return chromasteelParts;
+    }
+
+    static int chromasteelParts(NBTTagList materials) {
+        int parts = 0;
+        for (int index = 0; index <= TinkerTrident.HANDLE; index++) {
+            if ("chromasteel".equals(materials.getStringTagAt(index))) {
+                parts |= 1 << index;
+            }
+        }
+        return parts;
+    }
+
     @Override
     public void notifyDataManagerChange(DataParameter<?> key) {
         super.notifyDataManagerChange(key);
@@ -82,6 +97,7 @@ public final class ThrownTrident extends EntityProjectileBase {
                     ? ((TinkerTrident) stack.getItem()).projectileStack(stack) : stack);
             if (world.isRemote) {
                 NBTTagList materials = TagUtil.getBaseMaterialsTagList(stack);
+                chromasteelParts = chromasteelParts(materials);
                 for (int index = 0; index < materialColors.length; index++) {
                     materialColors[index] = TinkerRegistry.getMaterial(materials.getStringTagAt(index)).materialTextColor;
                 }

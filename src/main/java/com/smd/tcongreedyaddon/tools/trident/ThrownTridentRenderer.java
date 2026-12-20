@@ -1,20 +1,27 @@
 package com.smd.tcongreedyaddon.tools.trident;
 
 import com.smd.tcongreedyaddon.Tags;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import org.lwjgl.opengl.GL11;
 import slimeknights.tconstruct.library.TinkerRegistry;
 
 final class ThrownTridentRenderer extends Render<ThrownTrident> {
     static final ResourceLocation TEXTURE =
             new ResourceLocation(Tags.MOD_ID, "textures/entity/thrown_trident.png");
+    static final ResourceLocation CHROMASTEEL_TEXTURE =
+            new ResourceLocation(Tags.MOD_ID, "entity/thrown_trident_chromasteel");
+    private static final String CHROMASTEEL_SPRITE = CHROMASTEEL_TEXTURE.toString();
     private final TridentModel model = new TridentModel();
 
     ThrownTridentRenderer(RenderManager manager) {
@@ -77,14 +84,60 @@ final class ThrownTridentRenderer extends Render<ThrownTrident> {
         }
 
         void render(NBTTagList materials) {
+            int chromasteelParts = ThrownTrident.chromasteelParts(materials);
+            TextureAtlasSprite chromasteel = getChromasteelSprite(chromasteelParts);
             for (int index = 0; index < parts.length; index++) {
-                renderPart(index, TinkerRegistry.getMaterial(materials.getStringTagAt(index)).materialTextColor);
+                if (chromasteel == null || (chromasteelParts & (1 << index)) == 0) {
+                    renderPart(index, TinkerRegistry.getMaterial(materials.getStringTagAt(index)).materialTextColor);
+                }
+            }
+            if (chromasteel != null) {
+                renderChromasteel(chromasteel, chromasteelParts);
             }
         }
 
         void render(ThrownTrident entity) {
+            int chromasteelParts = entity.getChromasteelParts();
+            TextureAtlasSprite chromasteel = getChromasteelSprite(chromasteelParts);
             for (int index = 0; index < parts.length; index++) {
-                renderPart(index, entity.getMaterialColor(index));
+                if (chromasteel == null || (chromasteelParts & (1 << index)) == 0) {
+                    renderPart(index, entity.getMaterialColor(index));
+                }
+            }
+            if (chromasteel != null) {
+                renderChromasteel(chromasteel, chromasteelParts);
+            }
+        }
+
+        private static TextureAtlasSprite getChromasteelSprite(int chromasteelParts) {
+            if (chromasteelParts == 0) {
+                return null;
+            }
+            TextureMap atlas = Minecraft.getMinecraft().getTextureMapBlocks();
+            TextureAtlasSprite sprite = atlas.getAtlasSprite(CHROMASTEEL_SPRITE);
+            return sprite == atlas.getMissingSprite() ? null : sprite;
+        }
+
+        private void renderChromasteel(TextureAtlasSprite sprite, int chromasteelParts) {
+            Minecraft mc = Minecraft.getMinecraft();
+            mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+            // Map the model's existing UVs onto the animated sprite.
+            GlStateManager.matrixMode(GL11.GL_TEXTURE);
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(sprite.getMinU(), sprite.getMinV(), 0F);
+            GlStateManager.scale(sprite.getMaxU() - sprite.getMinU(), sprite.getMaxV() - sprite.getMinV(), 1F);
+            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+            try {
+                for (int index = 0; index < parts.length; index++) {
+                    if ((chromasteelParts & (1 << index)) != 0) {
+                        renderPart(index, 0xffffff);
+                    }
+                }
+            } finally {
+                GlStateManager.matrixMode(GL11.GL_TEXTURE);
+                GlStateManager.popMatrix();
+                GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+                mc.getTextureManager().bindTexture(TEXTURE);
             }
         }
 
