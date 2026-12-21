@@ -146,3 +146,6 @@ modifier.trident_loyalty.name=Loyalty
 modifier.trident_loyalty.desc=§oAlways finds its way home.\n§rReturns the thrown trident. The fifth level recalls it after two seconds.
 modifier.trident_loyalty.recall=Recall
 tooltip.tcongreedyaddon.trident_throw_damage=Throw Damage
+modifier.frost_freeze.name=Frost Freeze
+modifier.frost_freeze.desc=Press Active Attack to launch a frost arc with a three-second cooldown. The first two hits deal 110% weapon damage. The first applies one frost or slowing effect. The third consumes the mark and applies three frost effects for six seconds.
+key.tcongreedyaddon.active_attack=Active Attack

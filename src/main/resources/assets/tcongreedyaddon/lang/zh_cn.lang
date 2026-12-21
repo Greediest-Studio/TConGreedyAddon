@@ -140,3 +140,6 @@ modifier.trident_loyalty.name=忠诚
 modifier.trident_loyalty.desc=§o去而必返。\n§r使投出的三叉戟飞回。第五级可在投出两秒后立即召回。
 modifier.trident_loyalty.recall=召回
 tooltip.tcongreedyaddon.trident_throw_damage=投掷伤害
+modifier.frost_freeze.name=霜封
+modifier.frost_freeze.desc=§o寒霜一斩\n§r按下主动攻击键（默认为X）发射寒冰剑弧，冷却3秒。前两次命中造成110%武器伤害。首次附加一种冰系或减速效果，第三次消耗标记并附加三种冰系效果，持续6秒。
+key.tcongreedyaddon.active_attack=主动攻击

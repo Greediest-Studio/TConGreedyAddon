@@ -5,6 +5,7 @@ import com.smd.tcongreedyaddon.plugin.reassembly.CombatTraitsModule;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -28,7 +29,7 @@ public final class CombatTraitNetwork {
     private static final Map<UUID, Draw> DRAWS = new HashMap<>();
     private static long nextTicket;
 
-    public static void register() {
+    public static void register(TraitFrostFreeze frostFreeze) {
         CHANNEL.registerMessage((IMessageHandler<Request, IMessage>) (message, context) -> {
             EntityPlayerMP player = context.getServerHandler().player;
             player.getServerWorld().addScheduledTask(() -> handle(player, message));
@@ -42,6 +43,37 @@ public final class CombatTraitNetwork {
             TConGreedyAddon.proxy.receiveThermalArc(message.dimension, message.x, message.y, message.z);
             return null;
         }, ArcVisual.class, 2, Side.CLIENT);
+        CHANNEL.registerMessage((IMessageHandler<FrostRequest, IMessage>) (message, context) -> {
+            EntityPlayerMP player = context.getServerHandler().player;
+            player.getServerWorld().addScheduledTask(() -> frostFreeze.cast(player));
+            return null;
+        }, FrostRequest.class, 3, Side.SERVER);
+        CHANNEL.registerMessage((IMessageHandler<FrostVisual, IMessage>) (message, context) -> {
+            TConGreedyAddon.proxy.receiveFrostArc(message.dimension, message.caster, message.start, message.end, message.forward);
+            return null;
+        }, FrostVisual.class, 4, Side.CLIENT);
+        CHANNEL.registerMessage((IMessageHandler<FrostSwing, IMessage>) (message, context) -> {
+            TConGreedyAddon.proxy.receiveFrostSwing();
+            return null;
+        }, FrostSwing.class, 5, Side.CLIENT);
+    }
+
+    public static void requestFrostFreeze() {
+        CHANNEL.sendToServer(new FrostRequest());
+    }
+
+    public static void showFrostArc(WorldServer world, int caster, Vec3d start, Vec3d end, Vec3d forward) {
+        FrostVisual message = new FrostVisual();
+        message.dimension = world.provider.getDimension();
+        message.caster = caster;
+        message.start = start;
+        message.end = end;
+        message.forward = forward;
+        CHANNEL.sendToAllAround(message, new NetworkRegistry.TargetPoint(message.dimension, end.x, end.y, end.z, 64));
+    }
+
+    public static void confirmFrostSwing(EntityPlayerMP player) {
+        CHANNEL.sendTo(new FrostSwing(), player);
     }
 
     public static void request(long ticket, int[] order) {
@@ -193,6 +225,59 @@ public final class CombatTraitNetwork {
                 ByteBufUtils.writeUTF8String(bytes, id);
             }
         }
+    }
+
+    public static final class FrostRequest implements IMessage {
+        @Override
+        public void fromBytes(ByteBuf bytes) {}
+
+        @Override
+        public void toBytes(ByteBuf bytes) {}
+    }
+
+    public static final class FrostVisual implements IMessage {
+        private int dimension;
+        private int caster;
+        private Vec3d start;
+        private Vec3d end;
+        private Vec3d forward;
+
+        @Override
+        public void fromBytes(ByteBuf bytes) {
+            dimension = bytes.readInt();
+            caster = bytes.readInt();
+            start = readVector(bytes);
+            end = readVector(bytes);
+            forward = new Vec3d(bytes.readDouble(), 0, bytes.readDouble());
+        }
+
+        @Override
+        public void toBytes(ByteBuf bytes) {
+            bytes.writeInt(dimension);
+            bytes.writeInt(caster);
+            writeVector(bytes, start);
+            writeVector(bytes, end);
+            bytes.writeDouble(forward.x);
+            bytes.writeDouble(forward.z);
+        }
+
+        private static Vec3d readVector(ByteBuf bytes) {
+            return new Vec3d(bytes.readDouble(), bytes.readDouble(), bytes.readDouble());
+        }
+
+        private static void writeVector(ByteBuf bytes, Vec3d vector) {
+            bytes.writeDouble(vector.x);
+            bytes.writeDouble(vector.y);
+            bytes.writeDouble(vector.z);
+        }
+    }
+
+    public static final class FrostSwing implements IMessage {
+        @Override
+        public void fromBytes(ByteBuf bytes) {}
+
+        @Override
+        public void toBytes(ByteBuf bytes) {}
     }
 
     public static final class ArcVisual implements IMessage {

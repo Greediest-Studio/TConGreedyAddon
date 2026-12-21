@@ -206,7 +206,12 @@ public final class ToolAttackHelper {
 
     public static boolean attackArc(ItemStack stack, ToolCore tool, EntityLivingBase attacker, Entity target,
                                     DamageSource damageSource, float attackDamage, boolean critical) {
-        return attackEntityRight(stack, tool, attacker, target, 0.2F, damageSource, true, attackDamage, critical);
+        return attackArc(stack, tool, attacker, target, damageSource, attackDamage, critical, 0.2F);
+    }
+
+    public static boolean attackArc(ItemStack stack, ToolCore tool, EntityLivingBase attacker, Entity target,
+                                    DamageSource damageSource, float attackDamage, boolean critical, float multiplier) {
+        return attackEntityRight(stack, tool, attacker, target, multiplier, damageSource, true, attackDamage, critical);
     }
 
     private static boolean attackEntityRight(ItemStack stack, ToolCore tool,

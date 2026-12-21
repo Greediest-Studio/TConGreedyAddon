@@ -2,12 +2,14 @@ package com.smd.tcongreedyaddon.proxy;
 
 import com.smd.tcongreedyaddon.Tags;
 import com.smd.tcongreedyaddon.client.CombatTraitClient;
+import com.smd.tcongreedyaddon.client.FrostFreezeClient;
 import com.smd.tcongreedyaddon.client.render.material.EdgeMulticolourMaterialRenderInfo;
 import com.smd.tcongreedyaddon.init.BookTransformerAppendModifiers;
 import com.smd.tcongreedyaddon.init.BookTransformerAppendTrident;
 import com.smd.tcongreedyaddon.tools.trident.TridentClient;
 import net.minecraft.item.Item;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.common.MinecraftForge;
 import slimeknights.mantle.client.book.repository.BookRepository;
 import slimeknights.mantle.client.book.repository.FileRepository;
@@ -24,6 +26,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void registerCombatTraitClient() {
         MinecraftForge.EVENT_BUS.register(new CombatTraitClient());
+        MinecraftForge.EVENT_BUS.register(new FrostFreezeClient());
     }
 
     @Override
@@ -34,6 +37,16 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void receiveThermalArc(int dimension, double x, double y, double z) {
         CombatTraitClient.receiveArc(dimension, x, y, z);
+    }
+
+    @Override
+    public void receiveFrostArc(int dimension, int caster, Vec3d start, Vec3d end, Vec3d forward) {
+        FrostFreezeClient.receiveArc(dimension, caster, start, end, forward);
+    }
+
+    @Override
+    public void receiveFrostSwing() {
+        FrostFreezeClient.swingMainHand();
     }
 
     @Override
