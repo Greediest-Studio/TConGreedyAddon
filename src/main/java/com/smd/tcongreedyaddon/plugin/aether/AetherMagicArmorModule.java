@@ -13,6 +13,7 @@ import com.gildedgames.the_aether.api.accessories.AetherAccessory;
 import com.gildedgames.the_aether.api.player.IPlayerAether;
 import com.gildedgames.the_aether.api.player.util.IAccessoryInventory;
 import com.google.common.collect.HashMultimap;
+import com.google.common.collect.MapMaker;
 import com.google.common.collect.Multimap;
 import com.smd.tcongreedyaddon.TConGreedyAddon;
 import com.smd.tcongreedyaddon.Tags;
@@ -21,6 +22,8 @@ import com.smd.tcongreedyaddon.plugin.conarm.ConArmModule;
 import com.smd.tcongreedyaddon.traits.something.ReassemblyGroups;
 import com.smd.tcongreedyaddon.util.MagicArmor;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
+import net.minecraft.entity.ai.attributes.AttributeMap;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttribute;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
@@ -63,13 +66,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerEquipment,
         ConArmModule.AccessoryAbilityProvider {
     private static final UUID EQUIPMENT_MODIFIER = UUID.fromString("df0c35c7-99e1-42ea-a02c-c5cf33075b77");
-    private final Map<EntityPlayer, WornAccessory[]> wornAccessories = new WeakHashMap<>();
+    // Use reference identity for weak keys so Entity#equals (entityId-based) never collides across player clones.
+    private final Map<EntityPlayer, PlayerState> playerStates = new MapMaker().weakKeys().makeMap();
     private ArcaneArmor[] accessories = new ArcaneArmor[0];
     private Item magicReinforcement;
 
@@ -250,16 +253,103 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
         }
         if (!player.world.isRemote) {
             refreshAttributes(player);
+            PlayerState state = getOrCreateState(player);
+            if (state.lastDimension != player.dimension) {
+                state.lastDimension = player.dimension;
+                markManagedAttributesDirty(player);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        resyncPlayer(event.player);
+    }
+
+    @SubscribeEvent
+    public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        resyncPlayer(event.player);
+    }
+
+    @SubscribeEvent
+    public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        resyncPlayer(event.player);
+    }
+
+    @SubscribeEvent
+    public void onPlayerClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
+        EntityPlayer original = event.getOriginal();
+        if (original != null && (original.world == null || !original.world.isRemote)) {
+            playerStates.remove(original);
         }
     }
 
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        updateWornAccessories(event.player, null);
+        EntityPlayer player = event.player;
+        if (player != null && (player.world == null || !player.world.isRemote)) {
+            updateWornAccessories(player, null);
+            playerStates.remove(player);
+        }
+    }
+
+    private void resyncPlayer(EntityPlayer player) {
+        if (player == null || player.world == null || player.world.isRemote) {
+            return;
+        }
+        IAccessoryInventory inventory = accessories(player);
+        updateWornAccessories(player, player.isEntityAlive() ? inventory : null);
+        refreshAttributes(player);
+        PlayerState state = getOrCreateState(player);
+        state.lastDimension = player.dimension;
+        markManagedAttributesDirty(player);
+    }
+
+    private PlayerState getOrCreateState(EntityPlayer player) {
+        PlayerState state = playerStates.get(player);
+        if (state == null) {
+            state = new PlayerState(player.dimension);
+            playerStates.put(player, state);
+        }
+        return state;
+    }
+
+    private void markManagedAttributesDirty(EntityPlayer player) {
+        AbstractAttributeMap map = player.getAttributeMap();
+        if (!(map instanceof AttributeMap)) {
+            return;
+        }
+        AttributeMap attributeMap = (AttributeMap) map;
+        markAttributeDirty(attributeMap, player.getEntityAttribute(MagicArmor.ARMOR));
+        markAttributeDirty(attributeMap, player.getEntityAttribute(MagicArmor.TOUGHNESS));
+
+        PlayerState state = playerStates.get(player);
+        if (state == null || state.worn == null) {
+            return;
+        }
+        for (WornAccessory worn : state.worn) {
+            if (worn == null || worn.attributeModifiers.isEmpty()) {
+                continue;
+            }
+            for (String attributeName : worn.attributeModifiers.keySet()) {
+                markAttributeDirty(attributeMap, attributeMap.getAttributeInstanceByName(attributeName));
+            }
+        }
+    }
+
+    private static void markAttributeDirty(AttributeMap attributeMap, IAttributeInstance instance) {
+        if (instance == null || !instance.getAttribute().getShouldWatch()) {
+            return;
+        }
+        if (!instance.getModifiers().isEmpty()
+                || Double.compare(instance.getBaseValue(), instance.getAttribute().getDefaultValue()) != 0) {
+            attributeMap.onAttributeModified(instance);
+        }
     }
 
     private void updateWornAccessories(EntityPlayer player, IAccessoryInventory inventory) {
-        WornAccessory[] previous = wornAccessories.get(player);
+        PlayerState state = playerStates.get(player);
+        WornAccessory[] previous = state == null ? null : state.worn;
         boolean anyActive = false;
         for (int index = 0; index < accessories.length; index++) {
             ArcaneArmor item = accessories[index];
@@ -275,7 +365,8 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
                 Multimap<String, AttributeModifier> currentAttributes = collectTraitAttributes(item, stack);
                 boolean traitsChanged = !old.traits.equals(currentTraits);
                 boolean attributesChanged = !sameModifiers(old.attributeModifiers, currentAttributes);
-                if (!traitsChanged && !attributesChanged) {
+                boolean missingAppliedAttributes = !attributesChanged && !hasAppliedModifiers(player, currentAttributes);
+                if (!traitsChanged && !attributesChanged && !missingAppliedAttributes) {
                     continue;
                 }
                 previous[index] = new WornAccessory(stack, currentTraits, currentAttributes);
@@ -297,14 +388,18 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
                         }
                     }
                 }
-                if (attributesChanged) {
+                if (attributesChanged || missingAppliedAttributes) {
                     replaceAttributeModifiers(player, old.attributeModifiers, currentAttributes);
                 }
                 continue;
             }
+            if (state == null) {
+                state = new PlayerState(player.dimension);
+                playerStates.put(player, state);
+            }
             if (previous == null) {
                 previous = new WornAccessory[accessories.length];
-                wornAccessories.put(player, previous);
+                state.worn = previous;
             }
             List<String> currentTraits = active ? collectTraitIds(stack) : null;
             Multimap<String, AttributeModifier> currentAttributes = active ? collectTraitAttributes(item, stack) : null;
@@ -323,8 +418,8 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
                 }
             }
         }
-        if (!anyActive) {
-            wornAccessories.remove(player);
+        if (!anyActive && state != null) {
+            state.worn = null;
         }
     }
 
@@ -524,6 +619,27 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
         return true;
     }
 
+    private static boolean hasAppliedModifiers(EntityPlayer player, Multimap<String, AttributeModifier> expected) {
+        if (expected.isEmpty()) {
+            return true;
+        }
+        AbstractAttributeMap attributeMap = player.getAttributeMap();
+        for (Map.Entry<String, AttributeModifier> entry : expected.entries()) {
+            IAttributeInstance instance = attributeMap.getAttributeInstanceByName(entry.getKey());
+            if (instance == null) {
+                continue;
+            }
+            AttributeModifier wanted = entry.getValue();
+            AttributeModifier actual = instance.getModifier(wanted.getID());
+            if (actual == null
+                    || actual.getOperation() != wanted.getOperation()
+                    || Double.compare(actual.getAmount(), wanted.getAmount()) != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void replaceAttributeModifiers(EntityPlayer player,
             Multimap<String, AttributeModifier> previous, Multimap<String, AttributeModifier> current) {
         if (!previous.isEmpty()) {
@@ -536,6 +652,15 @@ public final class AetherMagicArmorModule implements IModule, MagicArmor.PlayerE
 
     private interface DamageTrait {
         float apply(IArmorTrait trait, ItemStack stack, float damage, float current);
+    }
+
+    private static final class PlayerState {
+        WornAccessory[] worn;
+        int lastDimension;
+
+        PlayerState(int dimension) {
+            this.lastDimension = dimension;
+        }
     }
 
     private static final class WornAccessory {
