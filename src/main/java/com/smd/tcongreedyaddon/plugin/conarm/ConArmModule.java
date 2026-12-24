@@ -7,6 +7,7 @@ import c4.conarm.lib.tinkering.TinkersArmor;
 import c4.conarm.lib.traits.IArmorTrait;
 import com.smd.tcongreedyaddon.plugin.IModule;
 import com.smd.tcongreedyaddon.traits.conarm.TraitMistveil;
+import com.smd.tcongreedyaddon.traits.conarm.TraitRemnantAssimilation;
 import com.smd.tcongreedyaddon.traits.conarm.TraitReassemblyArmor;
 import com.smd.tcongreedyaddon.traits.conarm.TraitThermalDefense;
 import com.smd.tcongreedyaddon.traits.something.ReassemblyGroups;
@@ -18,6 +19,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.Loader;
 import slimeknights.tconstruct.library.TinkerRegistry;
 import slimeknights.tconstruct.library.traits.ITrait;
 
@@ -68,6 +70,11 @@ public class ConArmModule implements IModule {
     public void preInit() {
         mistveil = new TraitMistveil();
         ArmoryRegistry.registerModifier(mistveil);
+        if (Loader.isModLoaded("abyssalcraft")) {
+            TraitRemnantAssimilation trait = new TraitRemnantAssimilation();
+            TinkerRegistry.addTrait(trait);
+            ArmoryRegistry.registerModifier(trait);
+        }
         TraitThermalDefense thermalDefense = new TraitThermalDefense();
         TinkerRegistry.addTrait(thermalDefense);
         ArmoryRegistry.registerModifier(thermalDefense);

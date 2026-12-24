@@ -12,7 +12,7 @@ public final class ReassemblyMixinLoader implements ILateMixinLoader {
         return Arrays.asList("mixins.tcongreedyaddon.tconstruct.json", "mixins.tcongreedyaddon.conarm.json",
                 "mixins.tcongreedyaddon.classicbar.json", "mixins.tcongreedyaddon.ffd.json",
                 "mixins.tcongreedyaddon.scripttraits.json", "mixins.tcongreedyaddon.tt2.json",
-                "mixins.tcongreedyaddon.tt2staff.json");
+                "mixins.tcongreedyaddon.tt2staff.json", "mixins.tcongreedyaddon.abyssalcraft.json");
     }
 
     @Override
@@ -30,6 +30,9 @@ public final class ReassemblyMixinLoader implements ILateMixinLoader {
                 return Loader.isModLoaded("classicbar");
             case "mixins.tcongreedyaddon.conarm.json":
                 return Loader.isModLoaded("conarm");
+            case "mixins.tcongreedyaddon.abyssalcraft.json":
+                return Loader.isModLoaded("abyssalcraft") && Loader.isModLoaded("conarm")
+                        && Loader.isModLoaded("tconstruct");
             default:
                 return Loader.isModLoaded("tconstruct");
         }
