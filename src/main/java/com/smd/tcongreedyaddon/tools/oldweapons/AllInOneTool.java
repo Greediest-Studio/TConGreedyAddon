@@ -156,7 +156,7 @@ public class AllInOneTool extends AoeToolCore {
     @Override
     public int getHarvestLevel(ItemStack stack, String toolClass, @Nullable EntityPlayer player,
                                @Nullable IBlockState blockState) {
-        if (StringUtils.isNullOrEmpty(toolClass)) {
+        if (StringUtils.isNullOrEmpty(toolClass) || ToolHelper.isBroken(stack)) {
             return -1;
         }
         switch (toolClass) {
@@ -171,15 +171,15 @@ public class AllInOneTool extends AoeToolCore {
     }
 
     protected int getPickLevel(ItemStack stack) {
-        return new AllInOneToolNBT(TagUtil.getToolTag(stack)).pickLevel;
+        return TagUtil.getToolTag(stack).getInteger(AllInOneToolNBT.TAG_PickLevel);
     }
 
     protected int getAxeLevel(ItemStack stack) {
-        return new AllInOneToolNBT(TagUtil.getToolTag(stack)).axeLevel;
+        return TagUtil.getToolTag(stack).getInteger(AllInOneToolNBT.TAG_AxeLevel);
     }
 
     protected int getShovelLevel(ItemStack stack) {
-        return new AllInOneToolNBT(TagUtil.getToolTag(stack)).shovelLevel;
+        return TagUtil.getToolTag(stack).getInteger(AllInOneToolNBT.TAG_ShovelLevel);
     }
 
     @Override
